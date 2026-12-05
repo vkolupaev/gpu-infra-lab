@@ -11,6 +11,13 @@ INK, INK2, BLUE, ORANGE, GRID, SURF, PHASE = (
 )
 # One color per line (group or metric), in this order
 SERIES = (BLUE, ORANGE, "#1f9e74", "#8a5cd6", "#c2417a", "#8c6d1f")
+FOOTER = "github.com/vkolupaev/gpu-infra-lab · CC BY-NC-ND 4.0"
+FOOTER_IN = 0.3  # inches reserved at the bottom of the figure for the footer
+
+
+def add_footer(fig):
+    """Repo and license line in the bottom right corner; leave FOOTER_IN free below the axes."""
+    fig.text(0.98, 0.08 / fig.get_figheight(), FOOTER, ha="right", va="bottom", fontsize=7.5, color=INK2)
 
 
 def style_axis(ax, ylabel):

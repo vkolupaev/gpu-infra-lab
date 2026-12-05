@@ -24,7 +24,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mt
 
-from plotstyle import INK, INK2, SERIES, SURF, style_axis
+from plotstyle import FOOTER_IN, INK, INK2, SERIES, SURF, add_footer, style_axis
 from table import BENCH_X, get, is_bench, load
 
 BENCH_Y = [
@@ -176,7 +176,8 @@ def main():
     fig.text(0.02, 1 - 0.15 / h, title, va="top", fontsize=13, color=INK)
     if sub:
         fig.text(0.02, 1 - 0.45 / h, sub, va="top", fontsize=9, color=INK2)
-    fig.tight_layout(rect=(0, 0, 1, 1 - (0.7 if sub else 0.45) / h))
+    add_footer(fig)
+    fig.tight_layout(rect=(0, FOOTER_IN / h, 1, 1 - (0.7 if sub else 0.45) / h))
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     fig.savefig(a.out, dpi=130, facecolor=SURF)
     plt.close(fig)
