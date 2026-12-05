@@ -12,3 +12,6 @@ push.log
 *.log
 # Raw tool outputs (e.g. server.log) must stay tracked
 !results/**/*.log
+# Intermediate figure sources; the PNGs are tracked
+experiments/img/*.svg
+notes/patterns/img/*.svg
