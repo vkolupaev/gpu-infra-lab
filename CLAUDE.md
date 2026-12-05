@@ -53,7 +53,8 @@ copy its private context (employer, career notes) into this repo.
 - Model revision pinned as a quoted commit sha; base image pinned by digest.
 - Every result gets a sanity check against a first-principles bound
   (memory bandwidth, FLOPs, memory capacity) in the experiment note.
-- Experiment notes: `experiments/YYYY-MM-DD-<slug>.md` from `experiments/TEMPLATE.md`;
+- Experiment notes: `experiments/YYYY-MM-DD-<slug>.md`; format guide:
+  `../LEARNING PLAN/cheatsheets/template-experiment-record.md` (outside this repo);
   Question and Hypothesis are written before results are looked at.
 - Pre-registered hypotheses: `experiments/YYYY-MM-DD-<slug>.hypothesis.md`, where the date is the
   day the hypothesis is committed (a fact, not a forecast). Never rename or edit one after its
