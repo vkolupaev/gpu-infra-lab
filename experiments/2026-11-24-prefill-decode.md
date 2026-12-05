@@ -301,5 +301,6 @@ how to recognise it in another system and what fixes it.
 **More from this lab.** Other experiment records: [experiments](./). Patterns, short
 checklists for diagnosing your own system:
 [P01 · Launch-bound decode](../notes/patterns/P01-launch-bound-decode.md).
-New records and patterns appear here as I measure them; star or watch the repository to
-get them.
+New records and patterns appear here as I measure them: to get them,
+[★ star or watch the repository](https://github.com/vkolupaev/gpu-infra-lab) (the buttons
+are at the top right of the repository page).
