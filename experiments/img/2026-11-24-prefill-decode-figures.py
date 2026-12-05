@@ -194,8 +194,197 @@ def levers_figure(out):
     s.save(out / "2026-11-24-prefill-decode-levers.svg")
 
 
+GPU_ATT = ("#FAC775", "#854F0B")
+LAYER = [  # one decoder layer, decode step 11 of the nsys trace: start us, duration us, kind
+    (0.0, 27.6, "gemm"),
+    (35.0, 4.2, "small"),
+    (51.6, 2.2, "small"),
+    (69.1, 3.5, "small"),
+    (87.3, 1.6, "small"),
+    (99.2, 1.6, "small"),
+    (112.5, 2.9, "small"),
+    (133.2, 2.1, "small"),
+    (145.8, 3.7, "small"),
+    (185.5, 9.8, "gemm"),
+    (217.0, 3.7, "small"),
+    (233.5, 1.6, "small"),
+    (249.8, 3.3, "small"),
+    (267.1, 1.6, "small"),
+    (284.4, 1.7, "small"),
+    (298.7, 2.9, "small"),
+    (318.7, 1.7, "small"),
+    (331.4, 3.0, "small"),
+    (376.4, 10.2, "gemm"),
+    (408.3, 3.6, "small"),
+    (434.5, 3.8, "small"),
+    (452.0, 4.7, "small"),
+    (466.0, 3.5, "small"),
+    (478.4, 2.2, "small"),
+    (491.1, 2.7, "small"),
+    (512.0, 2.8, "small"),
+    (527.0, 4.1, "small"),
+    (540.7, 2.8, "small"),
+    (551.7, 1.6, "small"),
+    (573.2, 5.1, "small"),
+    (587.5, 4.7, "small"),
+    (650.9, 8.5, "attn"),
+    (660.4, 6.8, "attn"),
+    (709.4, 27.4, "gemm"),
+    (737.9, 2.5, "small"),
+    (762.7, 4.7, "small"),
+    (779.5, 2.1, "small"),
+    (796.5, 4.4, "small"),
+    (814.9, 1.7, "small"),
+    (827.4, 1.9, "small"),
+    (840.4, 3.0, "small"),
+    (860.4, 2.1, "small"),
+    (873.0, 2.3, "small"),
+    (920.8, 62.8, "gemm"),
+    (984.7, 3.0, "small"),
+    (992.1, 63.6, "gemm"),
+    (1056.6, 2.5, "small"),
+    (1060.2, 64.4, "gemm"),
+    (1125.4, 2.6, "small"),
+    (1129.0, 4.7, "small"),
+    (1134.7, 2.1, "small"),
+    (1137.9, 4.2, "small"),
+    (1143.1, 1.9, "small"),
+    (1147.3, 1.9, "small"),
+    (1160.1, 2.9, "small"),
+    (1179.9, 2.1, "small"),
+    (1192.1, 2.4, "small"),
+]
+
+
+def layer_figure(out):
+    s = Svg(1800, 700)
+    s.text(
+        40,
+        44,
+        "Inside one layer: the GPU waits between kernels, except right after the big matrix multiplies",
+        size=30,
+        weight="bold",
+    )
+    s.text(
+        40,
+        88,
+        "Qwen3-8B, A100, HF eager, batch 1: the 57 GPU kernels of one decoder "
+        "layer in one decode step, on a real time axis (Nsight Systems trace).",
+        size=20,
+        color=MUTED,
+    )
+    cols = {"gemm": GPU_GEMM, "attn": GPU_ATT, "small": GPU_SMALL}
+
+    def lane(y, t_from, t_to, x0, width, label):
+        k = width / (t_to - t_from)
+        s.text(60, y + 30, label, size=22, weight="bold")
+        s.rect(x0, y, width, 60, IDLE, dash=True, rx=2, sw=1)
+        for start, dur, kind in LAYER:
+            if start + dur < t_from or start > t_to:
+                continue
+            a, b = max(start, t_from), min(start + dur, t_to)
+            s.rect(x0 + (a - t_from) * k, y, max((b - a) * k, 2), 60, cols[kind], rx=1, sw=1)
+        for tick in range(int(t_from // 100 + 1) * 100, int(t_to) + 1, 100):
+            s.text(x0 + (tick - t_from) * k, y + 80, f"{tick}", size=15, color=MUTED, anchor="middle")
+        return k
+
+    k = lane(140, 0, 1200, 260, 1480, "whole layer")
+    for t0, label in [
+        (0, "q"),
+        (185, "k"),
+        (376, "v"),
+        (650, "attn"),
+        (709, "o"),
+        (921, "gate"),
+        (992, "up"),
+        (1060, "down"),
+    ]:
+        s.text(260 + t0 * k + 4, 125, label, size=16, color=MUTED)
+    s.text(1740, 245, "µs", size=15, color=MUTED, anchor="end")
+    lane(330, 900, 1200, 260, 1480, "zoom 900–1200 µs")
+    s.text(1740, 435, "µs", size=15, color=MUTED, anchor="end")
+    s.text(
+        60,
+        490,
+        "Most small kernels run 2–5 µs and are followed by ~11 µs of idle "
+        "GPU (the white gaps): the CPU has not queued the next one yet.",
+        size=21,
+    )
+    s.text(
+        60,
+        524,
+        "While the three MLP matrix multiplies run (~63 µs each), the CPU gets "
+        "ahead; the ~6 kernels after them run back to back — then the gaps return.",
+        size=21,
+    )
+    s.text(
+        60,
+        558,
+        "Under tracing the gaps are longer than without it; GPU kernel times are the same.",
+        size=19,
+        color=MUTED,
+    )
+    legend(
+        s,
+        60,
+        620,
+        [
+            (GPU_GEMM, False, "matrix multiply (weights)"),
+            (GPU_ATT, False, "attention"),
+            (GPU_SMALL, False, "small kernel"),
+            (IDLE, True, "GPU idle"),
+        ],
+    )
+    s.save(out / "2026-11-24-prefill-decode-layer.svg")
+
+
+def prefill_figure(out):
+    s = Svg(1800, 420)
+    s.text(40, 44, "Prefill is the opposite: the GPU is busy 95% of the time", size=30, weight="bold")
+    s.text(
+        40,
+        88,
+        "Qwen3-8B, A100, HF eager, one forward pass over a 1024-token prompt (torch profiler trace), span 94.6 ms.",
+        size=20,
+        color=MUTED,
+    )
+    x0, W, total = 260, 1480, 94.7
+    s.text(60, 170, "GPU", size=26, weight="bold")
+    x = x0
+    for val, col, lab, dash in [
+        (63.7, GPU_GEMM, "matrix multiply 63.7 ms (67%)", False),
+        (3.4, GPU_ATT, "", False),
+        (22.7, GPU_SMALL, "small kernels 22.7 ms (24%)", False),
+        (4.9, IDLE, "", True),
+    ]:
+        w = W * val / total
+        s.rect(x, 140, w, 60, col, dash=dash)
+        if lab:
+            s.text(x + w / 2, 170, lab, size=19, anchor="middle")
+        x += w
+    s.text(x0 + W * 63.7 / total + 4, 222, "attention 3.4 ms (4%)", size=17)
+    s.text(x0 + W - 4, 222, "idle 4.9 ms (5%)", size=17, anchor="end")
+    s.text(
+        60,
+        280,
+        "Matrix multiplies run at 0.84 of the card's measured peak; the rest "
+        "goes to small kernels that move activations through memory.",
+        size=21,
+    )
+    s.text(
+        60,
+        314,
+        "Levers here are the card's compute speed, number format (FP8, from "
+        "H100) and kernel fusion — not the engine's launch overhead.",
+        size=21,
+    )
+    s.save(out / "2026-11-24-prefill-decode-prefill.svg")
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     out.mkdir(parents=True, exist_ok=True)
     step_figure(out)
     levers_figure(out)
+    layer_figure(out)
+    prefill_figure(out)
