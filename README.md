@@ -4,24 +4,30 @@ Reproducible measurements of LLM inference systems and their economics:
 throughput, latency (p50/p95/p99), TTFT, and cost per 1M tokens on rented GPUs.
 
 ## Latest result
-Qwen3-8B (`Qwen/Qwen3-8B` @ `b968826d9c46`, BF16) on 1x A100-SXM4-80GB (SXM, power limit 400 W),
-vLLM 0.32.0 with default engine settings (not tuned); random prompts, 1024 input / 256 output
-tokens, closed loop at fixed concurrency; on-demand $1.114/h. Measured 2026-10-25.
+**[The GPU sat idle 49% of every token: fixing the engine cuts LLM cost 2.8x](experiments/2026-11-24-prefill-decode.md)**
 
-| Concurrency | Out tok/s | TTFT p50/p95 ms | TPOT p50 ms | $/1M out |
-|---|---|---|---|---|
-| 1 | 87 | 86 / 90 | 11.2 | 3.563 |
-| 8 | 568 | 485 / 538 | 12.3 | 0.545 |
-| 32 | 1346 | 1334 / 1968 | 18.5 | 0.230 |
+Qwen3-8B on one A100, batch 1: HF transformers (eager) generates a token every 31.2 ms,
+vLLM on the same card every 11.2 ms: **\$9.66 vs \$3.47 per 1M tokens**.
+**A faster card would not close the gap:** the GPU sits idle 49% of every step while the
+CPU launches ~2,100 small kernels. The engine closes it: CUDA Graphs and kernel fusion.
 
-- At C=1 decode is memory-bound: every step reads all weights for one token; prefill is ~3%
-  of request time.
-- C=8 -> C=32 gives 2.37x output, not 4x: batching shares only the weight reads; prefill and
-  KV-cache reads belong to each request and grow linearly with concurrency.
-- Closed loop with `--request-rate inf` and fixed lengths keeps requests synchronized in waves,
-  so TTFT here includes the prefill of the whole wave; it is not TTFT under staggered arrivals.
+![What each lever is worth per token](experiments/img/2026-11-24-prefill-decode-levers.png)
 
-[Full experiment note](experiments/2026-10-25-first-number.md)
+## Experiments
+Newest first; one line per record.
+
+1. 2026-11-24 · [prefill-decode](experiments/2026-11-24-prefill-decode.md): the engine,
+   not the card: a 2.8x cost gap per token at batch 1 (HF eager vs vLLM, Qwen3-8B, A100).
+2. 2026-10-25 · [first-number](experiments/2026-10-25-first-number.md): vLLM baseline,
+   Qwen3-8B on A100: TPOT, TTFT and \$ per 1M tokens at concurrency 1 / 8 / 32.
+
+## Patterns
+Short cards for diagnosing your own system: signature, mechanism, levers.
+
+1. [P01 · Launch-bound decode](notes/patterns/P01-launch-bound-decode.md): the GPU waits
+   for the CPU to launch small kernels. CUDA Graphs and kernel fusion fix it; a faster
+   GPU does not. Applies to eager decode at small batch, when the GPU is busy for less
+   than half of each step.
 
 ## How numbers are produced
 - Question and hypothesis, with falsification criteria, are committed before the run in a
@@ -96,5 +102,5 @@ Conventional Commits, English, imperative, subject <= 72 chars:
 - Never amend or force-push a commit that a record points to.
 - No employer data in this repository.
 
-Status: Block 0 closed on 2026-10-25. Block 1 in progress: GPU session 1 ran on 2026-11-24;
-next are its experiment records and GPU session 2. Block order: 0 -> 1 -> 2 -> 5 -> 4 -> 3.
+Status (2026-12-07): two experiment records published (see Experiments). Next: measuring
+CUDA Graphs and kernel fusion on the same model and card.
