@@ -16,9 +16,12 @@ CPU launches ~2,100 small kernels. The engine closes it: CUDA Graphs and kernel 
 ## Experiments
 Newest first; one line per record.
 
-1. 2026-11-24 · [prefill-decode](experiments/2026-11-24-prefill-decode.md): the engine,
+1. 2026-11-24 · [waves-rr05](experiments/2026-11-24-waves-rr05.md): a load-test trap:
+   identical request lengths make the median TTFT 4x worse (485 vs 121 ms) on the same
+   vLLM server. The obvious fix, a second GPU, would cost ~1.9x per token.
+2. 2026-11-24 · [prefill-decode](experiments/2026-11-24-prefill-decode.md): the engine,
    not the card: a 2.8x cost gap per token at batch 1 (HF eager vs vLLM, Qwen3-8B, A100).
-2. 2026-10-25 · [first-number](experiments/2026-10-25-first-number.md): vLLM baseline,
+3. 2026-10-25 · [first-number](experiments/2026-10-25-first-number.md): vLLM baseline,
    Qwen3-8B on A100: TPOT, TTFT and \$ per 1M tokens at concurrency 1 / 8 / 32.
 
 ## Patterns
@@ -102,5 +105,5 @@ Conventional Commits, English, imperative, subject <= 72 chars:
 - Never amend or force-push a commit that a record points to.
 - No employer data in this repository.
 
-Status (2026-12-07): two experiment records published (see Experiments). Next: measuring
+Status (2026-12-08): three experiment records published (see Experiments). Next: measuring
 CUDA Graphs and kernel fusion on the same model and card.
