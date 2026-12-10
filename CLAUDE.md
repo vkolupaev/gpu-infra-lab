@@ -63,6 +63,12 @@ copy its private context (employer, career notes) into this repo.
 
 ## Checks
 - The pre-commit hook (`.githooks/`) runs ruff, gitleaks and tests; never bypass it (no `--no-verify`).
+- Staged `deploy/**/*.yaml|*.yml` files are checked from the index: `yamllint -s`, `kubeconform -strict`
+  (Kubernetes objects; Helm values in `deploy/values/` get yamllint only; CRD kinds without a schema are
+  skipped and listed), no `kind: Secret` with `data`/`stringData`, no `image:` with `:latest` or no tag.
+- Every staged file is scanned for denylisted phrases (case-insensitive, fixed strings) from a list
+  outside the repo: `${GPU_LAB_DENYLIST:-~/.config/gpu-infra-lab/denylist.txt}`, one phrase per line,
+  `#` for comments. The hook fails when that file is missing or empty.
 - A linter false positive gets a line-level `# noqa: <code>` with the reason, never a global ignore.
 - Changing a formula behind `derived` fails `tests/test_recompute.py`: bump `schema_version` (see Results schema).
 - New script logic that produces numbers gets a test on committed raw data.
@@ -90,7 +96,10 @@ copy its private context (employer, career notes) into this repo.
 - `pyproject.toml` - ruff config only (not a package)
 - `tests/` - pytest suite; `golden/` - expected outputs, `mock/` - fake `vllm`, `nvidia-smi`,
   `huggingface_hub` for offline runs
+- `deploy/` - Kubernetes manifests and Helm values for the llm-d prefix-routing experiment
+  (pinned llm-d v1.0.0 guides are referenced, not copied)
 - `.githooks/` - pre-commit hook (`git config core.hooksPath .githooks`); `.gitleaks.toml` - secret rules
+- `.yamllint` - yamllint config for `deploy/` (default rules, line length 120, no `document-start`)
 
 ## Status
 Block 0 closed on 2026-10-25 (M1-M5 done: repo, Vast as benchmark provider, schema v1,

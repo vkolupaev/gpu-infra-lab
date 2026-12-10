@@ -2,6 +2,128 @@
 # Enable once per clone: git config core.hooksPath .githooks
 set -e
 cd "$(git rev-parse --show-toplevel)"
+repo=$(pwd)
+
+# Staged content is checked from the index (git show ":<path>"), not from the working tree.
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+nl='
+'
+
+# 1. Denylist: phrases that must never reach this public repo. The list lives outside the repo.
+denylist=${GPU_LAB_DENYLIST:-$HOME/.config/gpu-infra-lab/denylist.txt}
+if [ -f "$denylist" ]; then
+  # Drop comments and blank lines, trim whitespace and CR.
+  sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$denylist" | grep -v -e '^#' -e '^$' >"$tmp/deny" || true
+fi
+if [ ! -s "$tmp/deny" ]; then
+  echo "pre-commit: denylist missing or empty: $denylist" >&2
+  echo "  Create it (outside the repo): one phrase per line, '#' starts a comment;" >&2
+  echo "  matched case-insensitively as fixed strings in every staged file. Override path: GPU_LAB_DENYLIST." >&2
+  exit 1
+fi
+deny_hit=0
+IFS=$nl
+for f in $staged; do
+  # -I skips binary files; only file names and line numbers are printed, not the phrase.
+  lines=$(git show ":$f" | grep -n -i -I -F -f "$tmp/deny" | cut -d: -f1 | tr '\n' ' ') || true
+  if [ -n "$lines" ]; then
+    echo "pre-commit: denylisted phrase in $f, line(s): $lines" >&2
+    deny_hit=1
+  fi
+done
+unset IFS
+[ "$deny_hit" -eq 0 ] || exit 1
+
+# 2. deploy/ manifests and Helm values: only when deploy/**/*.yaml|*.yml is staged.
+deploy=$(printf '%s\n' "$staged" | grep -E '^deploy/.*\.ya?ml$' || true)
+if [ -n "$deploy" ]; then
+  missing=0
+  if ! command -v yamllint >/dev/null 2>&1; then
+    echo "pre-commit: yamllint not found; install: sudo apt install yamllint" >&2
+    missing=1
+  fi
+  if ! command -v kubeconform >/dev/null 2>&1; then
+    echo "pre-commit: kubeconform not found; install the linux-amd64 binary from" >&2
+    echo "  https://github.com/yannh/kubeconform/releases into ~/.local/bin (verify CHECKSUMS)" >&2
+    missing=1
+  fi
+  [ "$missing" -eq 0 ] || exit 1
+
+  # Copy staged versions into a temp tree with the same relative paths.
+  IFS=$nl
+  for f in $deploy; do
+    mkdir -p "$tmp/idx/$(dirname "$f")"
+    git show ":$f" >"$tmp/idx/$f"
+  done
+  unset IFS
+  fail=0
+
+  # 2a. yamllint for every deploy YAML file.
+  # shellcheck disable=SC2086 # word splitting on newlines is intended
+  (cd "$tmp/idx" && IFS=$nl && yamllint -s -c "$repo/.yamllint" $deploy) || fail=1
+
+  # 2b. kubeconform for files with Kubernetes objects; Helm values (deploy/values/) get yamllint only.
+  k8s=""
+  IFS=$nl
+  for f in $deploy; do
+    case $f in deploy/values/*) continue ;; esac
+    if grep -q '^apiVersion:' "$tmp/idx/$f" && grep -q '^kind:' "$tmp/idx/$f"; then
+      k8s="$k8s$f$nl"
+    fi
+  done
+  unset IFS
+  if [ -n "$k8s" ]; then
+    # CRD kinds (InferencePool, ...) have no offline schema: they are skipped and listed.
+    # Downloaded schemas are cached between runs.
+    kc_cache=$HOME/.cache/kubeconform
+    mkdir -p "$kc_cache"
+    # shellcheck disable=SC2086
+    (cd "$tmp/idx" && IFS=$nl && kubeconform -strict -summary -ignore-missing-schemas \
+      -skip Kustomization -cache "$kc_cache" -output text -verbose $k8s) >"$tmp/kc.out" 2>&1 || fail=1
+    grep -v -e ' is valid$' -e ' skipped$' "$tmp/kc.out" || true
+    # Verbose text lines: "<file> - <name> <Kind> skipped".
+    skipped=$(sed -n 's/.* \([A-Za-z0-9]*\) skipped$/\1/p' "$tmp/kc.out" | sort -u | tr '\n' ' ')
+    [ -z "$skipped" ] || echo "pre-commit: kubeconform skipped kinds without a schema: $skipped"
+  fi
+
+  IFS=$nl
+  for f in $deploy; do
+    # 2c. No Secret with data/stringData in one YAML document.
+    if awk '
+      function check() { if (secret && data) { found = 1 } secret = 0; data = 0 }
+      /^---/ { check(); next }
+      /^kind:[[:space:]]*["\047]?Secret["\047]?[[:space:]]*(#.*)?$/ { secret = 1 }
+      /^(data|stringData):/ { data = 1 }
+      END { check(); exit found ? 0 : 1 }
+    ' "$tmp/idx/$f"; then
+      echo "pre-commit: $f: kind: Secret with data/stringData." >&2
+      echo "  Secrets are created with kubectl create secret ... --from-literal from an env variable, never stored in the repo." >&2
+      fail=1
+    fi
+    # 2d. image: pinned by tag or digest, never :latest or untagged.
+    bad=$(awk '
+      /^[[:space:]]*(-[[:space:]]+)?image:/ {
+        v = $0
+        sub(/^[[:space:]]*(-[[:space:]]+)?image:[[:space:]]*/, "", v)
+        sub(/[[:space:]]+#.*$/, "", v); sub(/[[:space:]]+$/, "", v)
+        gsub(/["\047]/, "", v)
+        if (v == "") next                 # a map (registry/repository/tag) follows
+        if (v ~ /@sha256:/) next          # pinned by digest
+        n = split(v, p, "/"); last = p[n]
+        if (last !~ /:/ || last ~ /:latest$/) printf "%d: %s\n", NR, v
+      }' "$tmp/idx/$f")
+    if [ -n "$bad" ]; then
+      echo "pre-commit: $f: image with :latest or without a tag; pin a tag or digest:" >&2
+      echo "$bad" | sed 's/^/  line /' >&2
+      fail=1
+    fi
+  done
+  unset IFS
+  [ "$fail" -eq 0 ] || exit 1
+fi
+
 ruff check --quiet .
 ruff format --check --quiet .
 gitleaks protect --staged --redact --no-banner --log-level warn --config .gitleaks.toml
