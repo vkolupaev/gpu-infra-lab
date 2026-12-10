@@ -45,8 +45,11 @@ matches the listed $0.014/h for 100 GB (100 x 0.10 / 730 h = $0.0137/h).
   SUSPICIOUS -> new host.
 - Profiling provider (ncu, MIG): **none yet**. Both container providers return
   ERR_NVGPUCTRPERM for ncu and cannot switch MIG; nsys CUDA trace works on both.
-  Candidate: Crusoe (full VM, documented perf counters and MIG) - sign-up and
-  1-GPU availability not checked; decide before the first block that needs ncu.
+  Candidate: Crusoe (full VM, documented perf counters and MIG). Signed up and asked
+  support for an A100 80GB PCIe quota: declined - no such nodes in the on-demand pool;
+  capacity only through a fixed-term contract with Sales (reply of 2026-11-14).
+  Not usable on demand; decide on another
+  profiling provider before the first block that needs ncu.
 - Excluded: Lambda (no Nsight Compute, card payment limited by region).
   RunPod is kept as the fallback for when Vast has no suitable host.
 
