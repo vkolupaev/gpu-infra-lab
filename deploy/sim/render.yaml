@@ -1,0 +1,58 @@
+# Tokenizer service for the simulators: vLLM's render server (CPU image, no model weights).
+# The simulator needs real token IDs to hash KV blocks; one shared Service instead of a
+# sidecar per replica saves CPU and memory on a laptop.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: render
+  labels:
+    app: render
+spec:
+  replicas: 1
+  # The CPU image is several GB; the first pull on a laptop takes longer than the default 600 s.
+  progressDeadlineSeconds: 1800
+  selector:
+    matchLabels:
+      app: render
+  template:
+    metadata:
+      labels:
+        app: render
+    spec:
+      containers:
+        - name: render
+          image: docker.io/vllm/vllm-openai-cpu:v0.34.0@sha256:1640fdc27ae499572f611ffd4dc55e0b07ce97608f33566d5834c98671b115d4
+          command: ["vllm"]
+          args: ["launch", "render", "Qwen/Qwen3-4B-Instruct-2507", "--port=8082"]
+          ports:
+            - name: http
+              containerPort: 8082
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8082
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8082
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              memory: 6Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: render
+spec:
+  selector:
+    app: render
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082

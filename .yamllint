@@ -3,6 +3,7 @@ extends: default
 rules:
   line-length:
     max: 120
+    allow-non-breakable-inline-mappings: true
   # Upstream Kubernetes and llm-d manifests and Helm values often start without "---";
   # the hook runs yamllint -s, so this warning alone would fail the commit.
   document-start: disable

@@ -1,0 +1,68 @@
+# Two simulated vLLM replicas of one model. The label llm-d.ai/guide: optimized-baseline is
+# the selector of the router's InferencePool (Optimized Baseline guide values), and
+# app: llmd-sim is the selector of the bypass Service: both paths see the same pods.
+#
+# Scaled-down capacity for a laptop: 2048 KV blocks x 16 tokens = 32768 tokens per replica
+# (C1). Latency model (assumed, not measured): prefill 10 ms + 50 us per uncached token
+# (about 20k tokens/s), 10 ms per output token.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sim
+  labels:
+    app: llmd-sim
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: llmd-sim
+  template:
+    metadata:
+      labels:
+        app: llmd-sim
+        llm-d.ai/guide: optimized-baseline
+    spec:
+      containers:
+        - name: vllm-sim
+          image: ghcr.io/llm-d/llm-d-inference-sim:v1.1.0@sha256:d7d53cae99338eee030d79dd511ad1874916e0700d14b9860c39c7dfe7c7f617
+          args:
+            - --model=Qwen/Qwen3-4B-Instruct-2507
+            - --port=8000
+            - --max-model-len=32768
+            - --max-num-seqs=64
+            - --enable-kvcache
+            - --kv-cache-size=2048
+            - --block-size=16
+            - --render-url=http://render:8082
+            - --latency-calculator=per-token
+            - --prefill-overhead=10ms
+            - --prefill-time-per-token=50us
+            - --inter-token-latency=10ms
+            - --v=2
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 1Gi

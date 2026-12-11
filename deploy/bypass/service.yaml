@@ -1,0 +1,13 @@
+# Path B, "bypass": a plain Service over the same model server pods. kube-proxy picks a pod
+# at random per TCP connection, so the load generator opens a new connection per request.
+apiVersion: v1
+kind: Service
+metadata:
+  name: bypass
+spec:
+  selector:
+    app: llmd-sim
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

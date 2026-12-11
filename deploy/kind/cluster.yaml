@@ -1,0 +1,7 @@
+# Local cluster for the llm-d prefix-routing experiment: no GPU, the model servers are
+# llm-d-inference-sim pods. One node is enough; the experiment needs pods, not nodes.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: llmd-lab
+nodes:
+  - role: control-plane
