@@ -1,0 +1,295 @@
+# KV-cache-aware routing with llm-d: approach and decisions
+
+The working plan of an experiment: what is built, how it is measured and why. Decisions
+and their reasons are at the end.
+
+Versions: llm-d v1.1.0 (router `llm-d-router` v1.1.0), guide "Optimized Baseline" on the
+`release-1.1` branch; fallback v1.0.0 (decision 6). The facts in section 9 were first read
+at v1.0.0 and re-checked against the v1.1.0 tag on 2026-12-11.
+https://github.com/llm-d/llm-d/tree/release-1.1/guides/optimized-baseline
+
+<details>
+<summary>Notation</summary>
+
+| # | Symbol | Meaning | Unit |
+|---|---|---|---|
+| 1 | N | number of replicas of the model | — |
+| 2 | D | tokens of all active conversation histories | tokens |
+| 3 | C1 | KV cache capacity of one replica: KV budget / KV per token | tokens |
+| 4 | L | D / C1, the load in replicas' worth of KV | x |
+| 5 | Useful KV | the part of the fleet's KV that holds distinct histories, not copies | replicas' worth |
+| 6 | N_cache | ceil(D / C1), replicas needed to hold every active history once | — |
+| 7 | λ, T, L̄ | new conversations per second, time a conversation stays active (pauses included), mean history length; D = λ x T x L̄ (Little's law) | 1/s, s, tokens |
+| 8 | KV per token | layers x KV heads x head size x 2 (K and V) x bytes per value | bytes |
+
+</details>
+
+## Approach
+
+### 1. Requirement
+
+1. Do not recompute the prefill of a conversation's history for its repeated requests.
+2. Context length: up to 128K tokens today, may grow to 1M.
+3. Several replicas of one model; the model itself is a free choice. It is chosen to
+   hold a 128K context (decision 5).
+4. The result is shown as a live demo, plus runs under load recorded beforehand.
+
+### 2. Options
+
+Running several replicas of one model is data parallelism at the serving level: weights
+and KV cache are duplicated per replica, and the KV cache is state local to a replica.
+The options differ in how a repeated request meets its cached history.
+
+| # | Option | How a repeated request finds its history | Cost |
+|---|---|---|---|
+| 1 | Sticky sessions by conversation ID | the balancer pins a conversation to one replica | the client must send an ID; a hot replica stays hot; history lost once evicted |
+| 2 | **Prefix-aware routing (llm-d), built here** | the router picks the replica that probably holds the longest cached prefix, balancing load among such replicas | approximate view of the cache; one more component on the request path |
+| 3 | Shared KV tier / KV offload | any replica loads the history's KV from CPU memory, disk or a remote store | transfer time and extra infrastructure; the next lever towards 1M |
+
+llm-d ships guides for option 3 (`tiered-prefix-cache`, `p2p-kv-cache-sharing`) and a
+session-ID data producer (`session-id-producer`) close to option 1; neither was checked
+in detail.
+
+### 3. Problem
+
+1. A fleet serves one model from N vLLM replicas behind a plain load balancer that picks a
+   replica at random.
+2. A multi-turn request carries the whole conversation history. vLLM keeps the KV cache of
+   that history only on the replica that served the previous turn.
+3. With random routing, the next turn lands on another replica with probability
+   (N - 1) / N, and that replica computes the prefill of the whole history again. Over
+   many turns every replica holds a copy of every conversation: about N copies, so the
+   useful cache of the fleet is about one replica's worth.
+4. Prefix-aware routing keeps one copy per conversation, so the useful cache of the fleet
+   is about N replicas' worth.
+5. So with prefix-aware routing, the number of replicas needed to hold every history is
+   N_cache = ceil(D / C1). Past it, more replicas add no cache hits; replicas may still be
+   needed for compute, so a fleet needs max(N_cache, N_compute), where N_compute comes
+   from the replica's measured capacity at the latency target. D itself follows from the
+   traffic: D = λ x T x L̄ (Little's law), so N_cache grows with new conversations per
+   second, how long users stay and how long histories get. With random routing, no N
+   brings the hits back once D > C1: only more KV per replica does (FP8 KV cache, a larger
+   GPU, KV offload).
+
+![Two paths and where the KV cache of each conversation lives](../experiments/img/llmd-prefix-routing-paths.png)
+
+**Figure 1.** *Two replicas, each with KV room for two conversations (illustrative units).
+(1) Each replica holds its own copy of the weights: data parallelism. (2) llm-d sends
+every turn of a conversation to the same replica. (3) Four conversations still fit. (4)
+Random routing copies every conversation to every replica: the fleet holds one replica's
+worth. (5) With four conversations, half the copies are evicted, and their next turns
+recompute the whole history.*
+
+![Hit rate against the total size of active histories](../experiments/img/llmd-prefix-routing-capacity-window.png)
+
+**Figure 2.** *Model (upper bound), not a measurement: hit rate = min(1, useful KV / L),
+two replicas. (1) Random routing starts losing histories at one replica's worth. (2)
+Between the thresholds llm-d keeps every history. (3) llm-d starts losing them at the
+fleet's worth. (4) The shaded area is the prefill llm-d saves: GPU work not repeated. (5)
+Past both thresholds, llm-d still hits N = 2 times as often. The model assumes equally
+active histories, eviction that keeps an equal share of each history, and an exact
+router; the runs measure the real curves.*
+
+![What adding replicas does on each path](../experiments/img/llmd-prefix-routing-scaling-n.png)
+
+**Figure 3.** *Model (upper bound), not a measurement. (1) With llm-d each new replica
+adds its KV to the fleet's useful KV. (2) With random routing it adds only another copy.
+(3) At a fixed load of four replicas' worth, random routing stays at 25% for any N. (4)
+llm-d reaches 100% at N_cache = 4; more replicas add no cache hits. The rising line is
+useful memory, not cost: every replica is another GPU with its own copy of the weights.*
+
+### 4. What is compared
+
+1. Same replicas, same model, same vLLM flags, prefix caching on in both paths.
+2. Path A, "llm-d": client -> router (EPP with an Envoy sidecar, Standalone Mode) -> the
+   picked replica.
+3. Path B, "bypass": client -> plain Kubernetes Service -> a random replica. The client
+   opens a new connection for every request: a Service picks a pod per TCP connection,
+   so a keep-alive client would stick to one pod.
+4. Same workload, same warm-up, repeated runs; the paths differ in routing only. Flow
+   control is off in the Optimized Baseline guide, so it is not a hidden difference.
+
+### 5. Metrics
+
+| # | Metric | How it is computed | Why it matters |
+|---|---|---|---|
+| 1 | `TTFT`, `E2EL` | per request at the client, tagged with the turn number; `p50`, `p95` | what the user waits for |
+| 2 | Prefix cache hit rate | delta `vllm:prefix_cache_hits_total` / delta `vllm:prefix_cache_queries_total` over the run (tokens), per replica and fleet; it counts all prompt tokens, the new message included, so it reads below the models in Figures 2 and 3 (history tokens only) even with a perfect router | whether the history is found or recomputed |
+| 3 | Recomputed prefill tokens | queried tokens - hit tokens | the GPU work llm-d is meant to remove |
+| 4 | Routing overhead | path A minus path B on requests with nothing to reuse (first turns, short requests); `llm_d_epp_plugin_duration_seconds` | what llm-d costs where it cannot help |
+| 5 | KV usage, queue, preemptions | `vllm:kv_cache_usage_perc`, `vllm:num_requests_waiting`, `vllm:num_preemptions_total` per replica | where the KV cache runs out and the load is uneven |
+
+### 6. Design of the load
+
+1. **Model and hardware** (decision 5): Qwen3-4B-Instruct-2507 in BF16, native context
+   262K, on 2x L40S.
+   1. KV per token = 36 layers x 8 KV heads x 128 x 2 (K and V) x 2 bytes = 144 KiB;
+      one 128K conversation needs 18 GiB.
+   2. KV budget per GPU = 0.9 (vLLM's default `gpu_memory_utilization`) x memory -
+      7.45 GiB of weights - about 1.5 GiB overhead (an assumption, to be checked in the
+      vLLM startup log): about 31.5 GiB on an L40S (about 45 GiB), so 1.75 such
+      conversations fit on one replica and 3.5 on two.
+   3. On an RTX 3090 (24 GiB) the budget is about 12.6 GiB: 0.7 of a conversation per
+      replica in BF16, 1.4 with FP8 KV cache.
+2. **Workloads.** Users decide how long a conversation starts, so three shapes of
+   traffic are measured, each on both paths (decision 10):
+   1. **Long start** (a pasted document or RAG context of tens of thousands of tokens),
+      the capacity series - the center of the demo. The axis is the total size of the
+      active histories in tokens relative to the KV capacity of one replica: 0.5x, 1x,
+      1.5x, 2x, 2.5x. Memory runs out by tokens, not by the number of conversations: a
+      conversation that starts with a 100K document fills memory at once. Expected:
+      bypass loses hits above 1x (one replica's capacity), llm-d above 2x (the fleet's).
+      The same series shows the point at which `p95@TTFT` crosses a set threshold.
+   2. **Short start with long answers** (a chat from scratch, answers of about 1K
+      tokens): the hit rate by turn number. The router indexes prompts, not the model's
+      answers, so it recognizes only the previous prompt in the next one; a pod stays
+      sticky only while answer + new message <= 25% of the previous prompt. Expected:
+      llm-d misses on the first turns, until the history is about 4x the per-turn
+      growth. Run on the simulator (the effect is in the router), one point on GPU if
+      time allows.
+   3. **An illustrative blend - an assumption, not measured traffic:** 70% short-start
+      chats and 30% long-start conversations, one run per path, plus how the
+      conclusion moves with the share of long starts. The overall effect is roughly the
+      sum of share x effect per shape (approximate: the shapes share one KV memory).
+3. **Turns:** one realistic pause between turns; every request tagged with its turn
+   number.
+4. **Checks beyond the minimum:**
+   1. Routing overhead on first turns and short requests: where llm-d only adds latency.
+   2. Hit rate and queue per replica: whether the load stays balanced.
+   3. Same outputs on both paths at temperature 0: compare the texts of N requests. Only
+      if they differ does a control run with a unique `cache_salt` per request (no cache
+      hits) separate cache effects from batch-composition noise.
+   4. For the Q&A only: a replica failure; scaling to N replicas (computed, Figure 3:
+      with random routing more replicas do not raise the hit rate once D > C1); cache
+      isolation between clients (`cache_salt`, and TTFT as a timing side channel).
+5. **Out of scope: agent workloads.** Agents differ from people in a chat: a long
+   prefix shared by all sessions (system prompt and tool definitions), large tool
+   outputs appended to the history (which can break stickiness, as in section 6.2.2), no
+   pauses between steps, branches with a common start. Whether users and agents should
+   share one pool or get separate ones is a next step; llm-d v1.1 has guides for agentic
+   traffic (`agentic-api`, `agent-substrate`, `turn-priority-fairness`), not read yet.
+
+### 7. Stages
+
+| # | Stage | Done when |
+|---|---|---|
+| 1 | Docs | every open question of the design has an answer with a link (section 9) |
+| 2 | Local stack on kind, no GPU: `deploy/` checks, router, two `llm-d-inference-sim` pods, bypass Service | both paths answer; one conversation stays on one pod via llm-d, goes to random pods via bypass; simulated hit counters move |
+| 3 | GPU VM: k3s with GPU access, two vLLM replicas, both paths, router calibrated (`peakPrefillThroughput`) | a pod sees the GPU; prefix cache counters move; one script brings the setup up from a clean VM in a measured time |
+| 4 | Load and measurement script; Question and Hypothesis written before the runs | per-request TTFT / E2EL with turn numbers and vLLM counters before and after each run in `results/<date>-<slug>/` |
+| 5 | Runs and analysis: the capacity series on both paths | one side-by-side table; raw data copied off the VM |
+| 6 | Demo: live screen, options, minute-by-minute script, 5-7 slides | the script runs end to end |
+| 7 | Q&A notes, including the 1M boundary | likely questions have answers |
+| 8 | Full run and a recorded backup, on the machine kept for the demo | the recording exists |
+| 9 | Demo day on the same machine: check, rehearse, run | the demo is held |
+| 10 | Experiment record in this repo | versions, model sha, image digests, chart versions, raw data and how to reproduce are recorded |
+
+### 8. Risks and fallbacks
+
+| # | Risk | Mitigation or fallback |
+|---|---|---|
+| 1 | Kubernetes with GPU on a rented VM does not come up (main risk) | in order: 2x RTX 3090 VM with FP8 KV cache; one GPU shared by two replicas; llm-d on the simulator plus real numbers from two vLLM replicas without Kubernetes, clearly separated. A checkpoint fixed in advance decides the final switch |
+| 2 | No other provider to fall back to | container-only offers cannot run Kubernetes; the VM providers checked earlier failed on payment or on-demand capacity (`notes/providers.md`) |
+| 3 | The effect is small while the KV fits: below one replica's worth, random routing also keeps nearly every history (Figure 2); about 1/N of turns reach the previous replica, the rest recompute only the turns that replica missed | 128K histories and the capacity series past 1x |
+| 4 | The rented host disappears | bring-up script; raw data off the VM after each run day; the machine kept from the rehearsal to the demo (decision 8) |
+| 5 | The router's TTFT estimate is calibrated on short chunks (8192 tokens); at 128K attention costs more, so the router underestimates TTFT | stated as a limit |
+| 6 | The live demo fails | rehearsal on the kept machine; a recorded backup |
+| 7 | llm-d is young: 1.0 came out in October 2026, and two bugs in the sizing of the router's prefix index (#3476, #3848) made the router treat evicted histories as cached; v1.1.0 fixed them seven weeks later | measured as released on v1.1.0; the engine-side hit rate per replica shows where the router's view and the real cache disagree. For adoption: pin versions, re-test on every upgrade, watch engine-side hit rate in production; an independent check of the router's accounting is a separate task |
+| 8 | The router does not see the model's answers: if a turn adds more than a quarter to the history (short chats with long answers, large tool outputs), the pod stops being sticky and the turn may land on a replica without the cache | measured in section 6.2.2; v1.1.0 can index answers (`indexCompletions`), but only for non-streamed `/v1/completions`, so not here |
+
+### 9. Facts from the docs
+
+<details>
+<summary>What the design relies on, with sources</summary>
+
+1. **How the router scores the prefix.** The Optimized Baseline router config runs two
+   data producers, `approx-prefix-cache-producer` and `inflight-load-producer`, then
+   `prefix-cache-affinity-filter` -> `token-load-scorer`.
+   https://github.com/llm-d/llm-d/blob/v1.1.0/guides/optimized-baseline/router/optimized-baseline.values.yaml
+   1. The estimate is approximate: the router remembers which prefixes it sent where
+      (blocks of at least 64 tokens, up to 131072 tokens matched; block size and index
+      size are inferred from pod metrics by default); it does not see evictions in vLLM.
+      Token IDs come from a tokenizer-free estimate by default; the vLLM `/render` backend
+      is an option.
+      https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/requesthandling/dataproducer/approximateprefix/README.md
+   2. A pod is "sticky" when it probably holds at least 0.80 of the prompt; only sticky
+      pods stay candidates. If the best sticky pod's estimated TTFT is worse than the best
+      non-sticky pod's by more than 18 s, all pods become candidates again. The estimate
+      is the pod's uncached tokens in flight / `peakPrefillThroughput`; with the default
+      `ttftEstimate: backlog` it leaves out the request's own prefill (`full` adds it and
+      the queue wait). The default throughput, 15928 tokens/s, was measured for Qwen3-32B
+      on 2x H100 with TP=2; the guide's table of measured values has none for the GPUs
+      used here, so it is recalibrated. The load scorer then favors the pod with the
+      fewest uncached tokens in flight.
+      https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/scheduling/filter/prefixcacheaffinity/README.md
+      https://github.com/llm-d/llm-d-router/blob/v1.1.0/pkg/epp/framework/plugins/requesthandling/dataproducer/inflightload/README.md
+      https://github.com/llm-d/llm-d/blob/v1.1.0/guides/recipes/router/calibration/configuration-matrix.md
+   3. Precise scoring from vLLM KV-cache events is a separate guide
+      (`precise-prefix-cache-routing`), not the default.
+2. **Flow control** is not in the Optimized Baseline config (the values file in item 1):
+   off.
+3. **Gateway.** Standalone Mode by default: the router and an Envoy sidecar in one pod; no
+   Gateway API implementation needed. Router and Envoy request 4 CPU and 8 GiB each by
+   default; lowered on kind.
+   https://github.com/llm-d/llm-d/blob/v1.1.0/guides/recipes/router/base.values.yaml
+4. **Kubernetes Service:** kube-proxy in iptables or nftables mode picks a backend pod at
+   random when a connection opens, so per TCP connection, not per request.
+   https://kubernetes.io/docs/reference/networking/virtual-ips/
+5. **vLLM prefix caching** caches full blocks only; a block hash covers its parent, its
+   tokens and extra keys such as `cache_salt`. The counters are in tokens.
+   https://docs.vllm.ai/en/latest/design/prefix_caching/
+   https://docs.vllm.ai/en/stable/usage/metrics/
+6. **Load generators.** llm-d-benchmark (harnesses inference-perf, guidellm,
+   vllm-benchmark) and AIPerf exist; an own generator is used (decision 9).
+   https://github.com/llm-d/llm-d-benchmark
+7. **Simulator.** `llm-d-inference-sim` with the `per-token` latency calculator models
+   prefill as overhead + (n - n_cached) x time per token and exports the vLLM prefix cache
+   counters, so the capacity series can be rehearsed on kind.
+   https://github.com/llm-d/llm-d-inference-sim/blob/main/docs/latency-simulation.md
+   https://github.com/llm-d/llm-d-inference-sim/blob/main/docs/metrics.md
+8. **GPU in Kubernetes on a rented VM** (decision 11): llm-d ships no working single-node
+   GPU recipe (its minikube page lists prerequisites only; installation is "TBD"), so the
+   VM runs k3s. With the NVIDIA Container Toolkit installed, k3s adds the NVIDIA runtime
+   to its containerd configuration by itself and ships an `nvidia` RuntimeClass; the
+   NVIDIA device plugin and the vLLM pods set `runtimeClassName: nvidia`. Check: the node
+   reports `nvidia.com/gpu: 2`.
+   https://github.com/llm-d/llm-d/blob/v1.1.0/docs/infrastructure/providers/minikube/README.md
+   https://docs.k3s.io/advanced#nvidia-container-runtime
+9. **FP8 KV cache.** Works on CUDA without native FP8 hardware: on an RTX 3090 (Ampere)
+   FlashAttention 2 has no FP8 KV, so vLLM picks the next compatible backend, FlashInfer
+   or Triton attention (vLLM v0.32 docs; to be re-checked for v0.34, item 10). Without
+   calibration all KV scales are 1.0; vLLM's own stress tests found long-context FP8
+   accuracy regressions at 128K on Hopper (largely fixed since in FlashAttention 3); Ada
+   and Ampere were not covered.
+   https://docs.vllm.ai/en/v0.32.0/design/attention_backends/
+   https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache/
+   https://vllm.ai/blog/2026-04-22-fp8-kvcache
+10. **Model server image.** The v1.1.0 guide runs the upstream image
+    `docker.io/vllm/vllm-openai:v0.34.0` on NVIDIA GPUs (v1.0.0 ran v0.31.0); it is pinned
+    here by digest. The guide's model server patch serves Qwen3-32B at TP=2 with 2 GPUs
+    per pod and reads `HF_TOKEN` from a required Secret; this setup changes the model,
+    sets TP=1 and one GPU per pod, sets the context length and drops the token
+    (decision 12). The image's CUDA version and the host driver it needs are checked
+    before renting (the guides' AWS EFA build of the same vLLM version is tagged `cu130`).
+    https://github.com/llm-d/llm-d/blob/v1.1.0/guides/recipes/modelserver/components/images/gpu-vllm/release/kustomization.yaml
+    https://github.com/llm-d/llm-d/blob/v1.1.0/guides/optimized-baseline/modelserver/gpu/vllm/base/patch-vllm.yaml
+    https://github.com/llm-d/llm-d/blob/v1.1.0/guides/recipes/modelserver/components/images/gpu-vllm/aws-efa/release/kustomization.yaml
+
+</details>
+
+## Decisions
+
+| # | Date | Decision | Why | Otherwise |
+|---|---|---|---|---|
+| 1 | 12-09 | Replicas of one model, not two different models | the KV of a prefix can be reused only by the same model | two models would test routing by model name, with no cache effect to show |
+| 2 | 12-09 | llm-d 1.x and its own guides only (exact version in decision 6) | the release is stated in the report; older guides predate its configuration API | time goes into porting old configs instead of measuring |
+| 3 | 12-09 | Debug the whole stack on kind with the simulator before renting a GPU | GPU hours go to measurements, not to YAML errors | the VM runs idle while manifests are fixed |
+| 4 | 12-09 | Bypass = a plain Kubernetes Service over the same pods | the only difference between the paths is routing | a separate set of replicas would add a second variable |
+| 5 | 12-10 | Qwen3-4B-Instruct-2507 in BF16 on 2x L40S; fallback 2x RTX 3090 with FP8 KV cache | the model holds 262K tokens natively; 1.75 conversations of 128K fit per L40S replica, 3.5 per fleet of two (section 6.1); no VM offers with two 80 GB GPUs on the marketplace (2026-12-10) | on 2x RTX 3090 in BF16 one 128K conversation does not fit on a replica (0.7), and the window where llm-d keeps hits while bypass loses them could not be shown without FP8 KV cache or shorter conversations |
+| 6 | 12-10 | llm-d v1.1.0 (released 2026-12-07) as released; fallback v1.0.0 with the router's prefix index sized explicitly (`autoTune: false`, `lruCapacityPerServer` = the pod's KV capacity in 64-token blocks) if v1.1.0 does not come up on the local stack | in v1.0.0 the router's prefix index was sized too large in two ways (#3476, #3848), so the router could treat evicted histories as cached - exactly the regime of the capacity series; both are fixed in v1.1.0, and relying on the maintainers' fixes is sounder than patching around them | the capacity series on v1.0.0 would partly measure a known bug; the fresh-release risk is caught on the local stack before a GPU is rented |
+| 7 | 12-10 | BF16 for weights and KV cache on the main setup; FP8 KV cache only on the RTX 3090 fallback (both paths alike) and as the next lever (twice the KV capacity) | FP8 KV on both paths would not bias the routing comparison, but its output quality at 128K is unverified: KV scales default to 1.0 without calibration, and vLLM's own tests found long-context FP8 regressions (section 9.9); output quality is out of scope here. On the fallback, FP8 is what makes a 128K conversation fit (1.4 per replica instead of 0.7) | quality at 128K would become a topic of the demo instead of routing |
+| 8 | 12-10 | Rent per session until the full rehearsal, then keep the machine to the end of the demo (about 58 h) | the demo runs on the machine that passed the rehearsal and the recorded backup run | a fresh host on the demo day is a new, untested risk |
+| 9 | 12-10 | Own load generator in Python | it must tag every request with its turn number, open a new connection per request on the bypass path, pause between turns, run 1-4 concurrent 128K conversations, drive the live view, write results in this repo's format, and stay readable module by module | a ready-made tool (AIPerf, llm-d-benchmark harnesses) would need checking or extra code for half of these, and would itself need explaining |
+| 10 | 12-10 | Three workload shapes: long start (capacity series on a token axis), short start with long answers (by turn), an illustrative 70/30 blend; agents out of scope | the start length is the user's choice, not ours; memory runs out by tokens; the router does not see answers, so short starts behave differently | a single long-start workload would show only where llm-d is strongest - a result fitted to the setup |
+| 11 | 12-11 | k3s on the GPU VM; kind stays for the local stack without a GPU; the same manifests on both, only the cluster bring-up step differs | k3s runs Kubernetes on a single node and uses the host's NVIDIA runtime directly (section 9.8); GPUs in kind go through Docker device pass-through, one more layer to fail on the main risk of the setup | kind with `nvkind` everywhere: one tool, more ways for the GPU step to fail; minikube with GPUs (llm-d's own page is a stub) goes through Docker pass-through as well |
+| 12 | 12-11 | No Hugging Face token: the guide's `HF_TOKEN` variable is dropped from the model server patch | the model is public; no secret is needed on a rented host | a Secret created on every bring-up for no benefit |
