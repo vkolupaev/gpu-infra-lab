@@ -6,7 +6,7 @@ metadata:
   name: bypass
 spec:
   selector:
-    app: llmd-sim
+    app: llmd-model
   ports:
     - name: http
       port: 80

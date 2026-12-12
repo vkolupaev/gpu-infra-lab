@@ -121,14 +121,16 @@ useful memory, not cost: every replica is another GPU with its own copy of the w
 
 ### 6. Design of the load
 
-1. **Model and hardware** (decision 5): Qwen3-4B-Instruct-2507 in BF16, native context
-   262K, on 2x L40S.
+1. **Model and hardware** (decisions 5 and 13): Qwen3-4B-Instruct-2507 in BF16, native
+   context 262K, on 2x L40 (48 GB each, like the L40S planned first).
    1. KV per token = 36 layers x 8 KV heads x 128 x 2 (K and V) x 2 bytes = 144 KiB;
       one 128K conversation needs 18 GiB.
    2. KV budget per GPU = 0.9 (vLLM's default `gpu_memory_utilization`) x memory -
       7.45 GiB of weights - about 1.5 GiB overhead (an assumption, to be checked in the
-      vLLM startup log): about 31.5 GiB on an L40S (about 45 GiB), so 1.75 such
-      conversations fit on one replica and 3.5 on two.
+      vLLM startup log): about 31.5 GiB on a 48 GB card (about 45 GiB), so 1.75 such
+      conversations fit on one replica and 3.5 on two. Measured on 2x L40 (2026-12-12):
+      31.34 GiB of KV memory and 1.51 GiB of overhead, so C1 = 221,696 tokens, 1.69
+      conversations of 128K per replica; the vLLM count is about 3% below 31.34 GiB / 144 KiB.
    3. On an RTX 3090 (24 GiB) the budget is about 12.6 GiB: 0.7 of a conversation per
       replica in BF16, 1.4 with FP8 KV cache.
 2. **Workloads.** Users decide how long a conversation starts, so three shapes of
@@ -293,3 +295,7 @@ useful memory, not cost: every replica is another GPU with its own copy of the w
 | 10 | 12-10 | Three workload shapes: long start (capacity series on a token axis), short start with long answers (by turn), an illustrative 70/30 blend; agents out of scope | the start length is the user's choice, not ours; memory runs out by tokens; the router does not see answers, so short starts behave differently | a single long-start workload would show only where llm-d is strongest - a result fitted to the setup |
 | 11 | 12-11 | k3s on the GPU VM; kind stays for the local stack without a GPU; the same manifests on both, only the cluster bring-up step differs | k3s runs Kubernetes on a single node and uses the host's NVIDIA runtime directly (section 9.8); GPUs in kind go through Docker device pass-through, one more layer to fail on the main risk of the setup | kind with `nvkind` everywhere: one tool, more ways for the GPU step to fail; minikube with GPUs (llm-d's own page is a stub) goes through Docker pass-through as well |
 | 12 | 12-11 | No Hugging Face token: the guide's `HF_TOKEN` variable is dropped from the model server patch | the model is public; no secret is needed on a rented host | a Secret created on every bring-up for no benefit |
+| 13 | 12-12 | 2x L40 instead of 2x L40S | the same 48 GB, so the same KV capacity per replica and the same capacity series; the only VM offer with two 48 GB GPUs on the marketplace that day, besides a modified 48 GB RTX 4090 | half the BF16 compute (181 vs 362 TFLOPS dense): a cold prefill of 128K takes about 50-70 s instead of 25-35 s (computed); the routing comparison is unaffected, both paths share the GPUs |
+| 14 | 12-12 | NVIDIA device plugin from its Helm chart with `runtimeClassName: nvidia`, scheduled by a hand-set node label `nvidia.com/gpu.present=true`; no Node Feature Discovery, no GPU Operator | one node with known GPUs and a preinstalled driver; the chart only schedules on nodes with an NFD or GPU label | without the label the plugin runs nowhere while Helm reports success; the GPU Operator would also manage the driver and toolkit the VM already has |
+| 15 | 12-12 | Router calibrated on the setup: `peakPrefillThroughput` = 10658 tokens/s (one L40, Qwen3-4B, TP=1, chunk 8192, the guide's Job); vLLM `--max-num-batched-tokens=8192` set explicitly to match | the TTFT estimate behind the stickiness break depends on the GPU, model, TP and chunk; 10658 is about 61% of the L40's BF16 peak, inside the 8.7-12.2K computed beforehand | the default 15928 (Qwen3-32B, 2x H100, TP=2) would underestimate the pods' TTFT by about 1.5x and keep a pod sticky longer than its queue justifies |
+| 16 | 12-12 | One pod label `app: llmd-model` for the simulators and the vLLM replicas; weights in a host directory shared by both replicas | the same bypass Service and router pool on kind and on the GPU VM; the weights download once per VM | two sets of bypass manifests; two downloads of the same weights on every bring-up |

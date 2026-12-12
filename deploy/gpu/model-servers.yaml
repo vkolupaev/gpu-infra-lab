@@ -1,0 +1,80 @@
+# Two vLLM replicas of one model, one GPU each (k3s on a GPU VM). Same selectors as the
+# simulators on kind: llm-d.ai/guide: optimized-baseline for the router's InferencePool,
+# app: llmd-model for the bypass Service, so both paths see the same pods.
+#
+# Flags shared by both paths; the paths differ in routing only. The model revision is pinned;
+# weights go to a host directory shared by both pods, so they download once per VM.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  labels:
+    app: llmd-model
+spec:
+  replicas: 2
+  # The first start pulls a multi-GB image and downloads the weights.
+  progressDeadlineSeconds: 1800
+  selector:
+    matchLabels:
+      app: llmd-model
+  template:
+    metadata:
+      labels:
+        app: llmd-model
+        llm-d.ai/guide: optimized-baseline
+    spec:
+      runtimeClassName: nvidia
+      containers:
+        - name: vllm
+          image: docker.io/vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
+          command: ["vllm", "serve"]
+          args:
+            - Qwen/Qwen3-4B-Instruct-2507
+            - --revision=cdbee75f17c01a7cc42f958dc650907174af0554
+            - --tokenizer-revision=cdbee75f17c01a7cc42f958dc650907174af0554  # gitleaks:allow (model commit sha)
+            - --port=8000
+            # 128K of history plus room for answers.
+            - --max-model-len=139264
+            # Explicit so the router calibration (CHUNK_SIZE) and the runs use the same chunk.
+            - --max-num-batched-tokens=8192
+            - --enable-prefix-caching
+            - --gpu-memory-utilization=0.9
+          env:
+            - name: HF_HOME
+              value: /hf-cache
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "8"
+              memory: 32Gi
+              nvidia.com/gpu: 1
+            limits:
+              memory: 64Gi
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /hf-cache
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: hf-cache
+          hostPath:
+            path: /var/lib/hf-cache
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Gi

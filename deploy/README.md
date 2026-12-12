@@ -11,8 +11,10 @@ tag, not copied.
 | 1 | `kind/cluster.yaml` | local single-node cluster, no GPU |
 | 2 | `sim/render.yaml` | tokenizer service (vLLM render, CPU) shared by the simulators |
 | 3 | `sim/model-servers.yaml` | two `llm-d-inference-sim` replicas with simulated KV cache |
-| 4 | `bypass/service.yaml` | path B: a plain Service over the same model server pods |
+| 4 | `bypass/service.yaml` | path B: a plain Service over the same model server pods (kind and GPU) |
 | 5 | `values/router-kind.values.yaml` | router overrides for a laptop, layered after the guide's values |
+| 6 | `gpu/model-servers.yaml` | two vLLM replicas of the same model, one GPU each, pinned image and model revision |
+| 7 | `values/router-gpu.values.yaml` | router calibration for the GPU VM (`peakPrefillThroughput`) |
 
 ## Local stack (kind, no GPU)
 
@@ -47,5 +49,40 @@ Remove: `kind delete cluster --name llmd-lab`.
 
 ## GPU VM (k3s)
 
-To be added with the GPU setup: the same manifests with vLLM replicas instead of the
-simulators.
+Tested on 2026-12-12 on a rented VM with 2x NVIDIA L40 (Ubuntu 22.04.5, kernel 6.8, driver
+580.95.05, CUDA 13.0 as reported by `nvidia-smi`). The script installs NVIDIA Container
+Toolkit 1.20.2, k3s v1.37.3+k3s1, helm v4.3.3 and the NVIDIA device plugin chart 0.20.2, then
+deploys two vLLM replicas (`vllm/vllm-openai:v0.34.0`, pinned by digest), the bypass Service and
+the router with the calibrated values.
+
+```bash
+git clone https://github.com/vkolupaev/gpu-infra-lab.git && cd gpu-infra-lab
+git checkout <commit>
+bash scripts/llmd-up-gpu.sh 2>&1 | tee bringup.log
+```
+
+Needs root and an NVIDIA driver on the host. Two details of a single-node GPU cluster:
+
+1. k3s registers the NVIDIA runtime and the `nvidia` RuntimeClass by itself when the toolkit
+   is installed first.
+2. The device plugin chart schedules only on nodes labeled by Node Feature Discovery or with
+   `nvidia.com/gpu.present=true`; with no NFD the script sets that label. Without it the
+   DaemonSet wants zero pods and `helm --wait` still succeeds: check
+   `allocatable nvidia.com/gpu`, not the Helm status.
+
+Measured on that VM: KV cache memory 31.34 GiB per replica, so 221,696 tokens (vLLM startup
+log); the stack came up in 392 s after the node was ready (image pull and weights download
+included).
+
+Calibration on another GPU type, model, TP or chunk size (the guide's Job; `CHUNK_SIZE` must
+equal `--max-num-batched-tokens`), then put the value into `values/router-gpu.values.yaml`:
+
+```bash
+B=https://raw.githubusercontent.com/llm-d/llm-d/v1.1.0/guides/recipes/router/calibration
+curl -fsSLO $B/calibrate.sh && curl -fsSLO $B/calibration-peak-throughput.yaml
+GUIDE_NAME=router NAMESPACE=llm-d-lab MODEL_NAME=Qwen/Qwen3-4B-Instruct-2507 CHUNK_SIZE=8192 \
+  bash calibrate.sh
+```
+
+Remove: `k3s-uninstall.sh` (the weights stay in `/var/lib/hf-cache`); destroy the VM after the
+raw data is copied off.

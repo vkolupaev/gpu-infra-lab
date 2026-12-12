@@ -1,6 +1,7 @@
 # Two simulated vLLM replicas of one model. The label llm-d.ai/guide: optimized-baseline is
 # the selector of the router's InferencePool (Optimized Baseline guide values), and
-# app: llmd-sim is the selector of the bypass Service: both paths see the same pods.
+# app: llmd-model is the selector of the bypass Service: both paths see the same pods. The vLLM
+# replicas on the GPU VM (deploy/gpu/model-servers.yaml) carry the same labels.
 #
 # Scaled-down capacity for a laptop: 2048 KV blocks x 16 tokens = 32768 tokens per replica
 # (C1). Latency model (assumed, not measured): prefill 10 ms + 50 us per uncached token
@@ -10,16 +11,16 @@ kind: Deployment
 metadata:
   name: sim
   labels:
-    app: llmd-sim
+    app: llmd-model
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: llmd-sim
+      app: llmd-model
   template:
     metadata:
       labels:
-        app: llmd-sim
+        app: llmd-model
         llm-d.ai/guide: optimized-baseline
     spec:
       containers:
