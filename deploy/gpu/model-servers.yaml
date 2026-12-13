@@ -12,6 +12,10 @@ metadata:
     app: llmd-model
 spec:
   replicas: 2
+  # Each pod takes a whole GPU and the node has no spare one: a rolling update would wait
+  # forever for a GPU for its extra pod (2026-12-13). Stop the old pods first.
+  strategy:
+    type: Recreate
   # The first start pulls a multi-GB image and downloads the weights.
   progressDeadlineSeconds: 1800
   selector:

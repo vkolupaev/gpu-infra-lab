@@ -65,3 +65,22 @@ matches the listed $0.014/h for 100 GB (100 x 0.10 / 730 h = $0.0137/h).
   (machine 142924) but a different GPU (Bus Id 81:00.0 vs C1:00.0 on 2026-10-25), same
   driver 595.91.07; the 2026-10-22 provider check (machine not recorded) had 580.159.03.
   Compare hosts in Block 2.1.
+- 2026-12-12, Vast **VM** (machine 27268, host 109053, Finland), template "Ubuntu 22.04 VM"
+  (image `vastai/kvm:cuda-12.9.1-auto`), for the llm-d experiment: 2x NVIDIA L40
+  (46068 MiB each), PCIe Gen4 x16, 300 W power limit, driver 580.95.05 (CUDA 13.0). Listing:
+  64 vCPU, 258 GB RAM; inside the VM `nproc` = 61 and 198 GiB RAM. Memory bandwidth as
+  measured by Vast: 622-625 GB/s (72% of 864). $1.746/h with a 200 GB disk. The NVIDIA driver
+  and Docker were preinstalled, the NVIDIA Container Toolkit was not (Docker listed an
+  `nvidia` runtime without the binary). Vast's VM page says VMs run on consumer GPUs only,
+  yet this L40 offer was VM-enabled and worked. Offers with two GPUs of at least 44 GB and
+  VM support were scarce: one or two per search on 2026-12-10 and 2026-12-12. Prefill throughput
+  measured by the llm-d calibration Job: 10658 tokens/s per L40 (Qwen3-4B-Instruct-2507,
+  BF16, chunk 8192), about 61% of the 181 TFLOPS BF16 dense peak.
+- 2026-12-13, Vast **VM** (machine 28581, host 109053, Finland; the same host as on 2026-12-12),
+  same template: 2x NVIDIA L40S (46068 MiB each), PCIe Gen4 x16, 350 W power limit, driver
+  580.95.05 (the offer listed 615.71.09); inside the VM `nproc` = 30 and 185 GiB RAM. $1.826/h
+  with the 200 GB disk ($1.734 GPU + $0.093 disk; the search showed $1.736). SSH was up 13 minutes
+  after create. Ubuntu's unattended upgrade ran on its own about 50 minutes after create and
+  installed a new kernel whose NVIDIA DKMS module failed to build; the kernel was removed before
+  any reboot (the bring-up script now switches these upgrades off). Prefill throughput from the
+  llm-d calibration Job: 18247 tokens/s per L40S, about 52% of the 362 TFLOPS BF16 dense peak.

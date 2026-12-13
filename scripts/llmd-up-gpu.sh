@@ -26,15 +26,27 @@ start=$(date +%s)
 t() { echo "[$(( $(date +%s) - start )) s] $*"; }
 
 t "1/6 NVIDIA Container Toolkit"
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends ca-certificates curl gnupg2
+# A fresh Ubuntu VM runs unattended-upgrades in the background: it holds the dpkg lock (2026-12-13: a
+# re-run stopped on it) and could upgrade packages, the NVIDIA driver among them, under a
+# running stack. Switch the automatic runs off for the life of this VM and wait for the lock.
+systemctl disable --now apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+APT=(apt-get -o DPkg::Lock::Timeout=900)
+# An upgrade that ran before us can leave packages half-configured (2026-12-13: a new kernel whose
+# NVIDIA DKMS build failed); every apt-get install would then fail midway. Stop here instead.
+if [ -n "$(dpkg --audit)" ]; then
+  dpkg --audit >&2
+  echo "dpkg has half-configured packages; fix them first (deploy/README.md, GPU VM)" >&2
+  exit 1
+fi
+"${APT[@]}" update -qq
+"${APT[@]}" install -y -qq --no-install-recommends ca-certificates curl gnupg2
 curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
   | gpg --dearmor --yes -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
 curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list \
   | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
   > /etc/apt/sources.list.d/nvidia-container-toolkit.list
-apt-get update -qq
-apt-get install -y -qq nvidia-container-toolkit="$NCT_VERSION" nvidia-container-toolkit-base="$NCT_VERSION" \
+"${APT[@]}" update -qq
+"${APT[@]}" install -y -qq nvidia-container-toolkit="$NCT_VERSION" nvidia-container-toolkit-base="$NCT_VERSION" \
   libnvidia-container-tools="$NCT_VERSION" libnvidia-container1="$NCT_VERSION"
 nvidia-ctk --version
 command -v nvidia-container-runtime

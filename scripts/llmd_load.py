@@ -89,8 +89,9 @@ WORDS = (
 class Dialog:
     """One user: a unique document, then a question per turn; keeps the full history.
 
-    The first words carry the run tag and the dialog number, so no two dialogs (and no two
-    runs) share a cached prefix beyond the chat template's first few tokens.
+    The first words carry the run tag, the path and the dialog number, so no two dialogs, runs
+    or paths share a cached prefix beyond the chat template's first few tokens (2026-12-13: with
+    the tag alone, a bypass run reused the cache its router twin had left on a pod).
     """
 
     def __init__(self, tag: str, idx: int, start_words: int, question_words: int):
@@ -395,7 +396,8 @@ def main(argv: list[str] | None = None) -> int:
     started = datetime.now(timezone.utc)
     group = f"{started:%Y-%m-%d}-llmd-{args.path}-d{args.dialogs}-{args.tag}"
     rec = Recorder(args.out / "results" / "raw" / group)
-    dialogs = [Dialog(args.tag, i, args.start_words, args.question_words) for i in range(args.dialogs)]
+    run_tag = f"{args.tag}-{args.path}"  # documents differ between the two paths of one point
+    dialogs = [Dialog(run_tag, i, args.start_words, args.question_words) for i in range(args.dialogs)]
 
     before = snapshot(pods)
     sampler = Sampler(pods, args.sample_every, rec)
