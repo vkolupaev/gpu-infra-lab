@@ -122,7 +122,7 @@ useful memory, not cost: every replica is another GPU with its own copy of the w
 ### 6. Design of the load
 
 1. **Model and hardware** (decisions 5 and 13): Qwen3-4B-Instruct-2507 in BF16, native
-   context 262K, on 2x L40 (48 GB each, like the L40S planned first).
+   context 262K, on 2x L40S (decision 17; 2x L40 with the same 48 GB on 2026-12-12).
    1. KV per token = 36 layers x 8 KV heads x 128 x 2 (K and V) x 2 bytes = 144 KiB;
       one 128K conversation needs 18 GiB.
    2. KV budget per GPU = 0.9 (vLLM's default `gpu_memory_utilization`) x memory -
@@ -130,7 +130,8 @@ useful memory, not cost: every replica is another GPU with its own copy of the w
       vLLM startup log): about 31.5 GiB on a 48 GB card (about 45 GiB), so 1.75 such
       conversations fit on one replica and 3.5 on two. Measured on 2x L40 (2026-12-12):
       31.34 GiB of KV memory and 1.51 GiB of overhead, so C1 = 221,696 tokens, 1.69
-      conversations of 128K per replica; the vLLM count is about 3% below 31.34 GiB / 144 KiB.
+      conversations of 128K per replica; the same on 2x L40S (2026-12-13). C1 is about 3%
+      below 31.34 GiB / 144 KiB because vLLM commits 3464 blocks of 64 tokens, 30.45 GiB.
    3. On an RTX 3090 (24 GiB) the budget is about 12.6 GiB: 0.7 of a conversation per
       replica in BF16, 1.4 with FP8 KV cache.
 2. **Workloads.** Users decide how long a conversation starts, so three shapes of
@@ -299,3 +300,6 @@ useful memory, not cost: every replica is another GPU with its own copy of the w
 | 14 | 12-12 | NVIDIA device plugin from its Helm chart with `runtimeClassName: nvidia`, scheduled by a hand-set node label `nvidia.com/gpu.present=true`; no Node Feature Discovery, no GPU Operator | one node with known GPUs and a preinstalled driver; the chart only schedules on nodes with an NFD or GPU label | without the label the plugin runs nowhere while Helm reports success; the GPU Operator would also manage the driver and toolkit the VM already has |
 | 15 | 12-12 | Router calibrated on the setup: `peakPrefillThroughput` = 10658 tokens/s (one L40, Qwen3-4B, TP=1, chunk 8192, the guide's Job); vLLM `--max-num-batched-tokens=8192` set explicitly to match | the TTFT estimate behind the stickiness break depends on the GPU, model, TP and chunk; 10658 is about 61% of the L40's BF16 peak, inside the 8.7-12.2K computed beforehand | the default 15928 (Qwen3-32B, 2x H100, TP=2) would underestimate the pods' TTFT by about 1.5x and keep a pod sticky longer than its queue justifies |
 | 16 | 12-12 | One pod label `app: llmd-model` for the simulators and the vLLM replicas; weights in a host directory shared by both replicas | the same bypass Service and router pool on kind and on the GPU VM; the weights download once per VM | two sets of bypass manifests; two downloads of the same weights on every bring-up |
+| 17 | 12-13 | 2x L40S for the runs (a Vast VM on the same host as on 12-12); the router recalibrated | the same 46068 MiB per GPU as the L40, so the same C1 = 221,696 tokens (vLLM log) and the same capacity series; an L40S offer was listed that day, an L40 one was not | the other offer that day, 2x RTX 6000 Ada with 49140 MiB per GPU, would have changed C1 and the token axis of the series; a modified 48 GB RTX 4090 was rejected again (decision 13) |
+| 18 | 12-13 | `peakPrefillThroughput` = 18247 tokens/s (one L40S, Qwen3-4B, TP=1, chunk 8192, the guide's Job) | 1.71x the L40's 10658 for twice the BF16 dense peak: about 52% of the L40S peak against 61% on the L40. The memory bandwidth is the same (864 GB/s), so the memory-bound parts of prefill (norms, activations, KV writes) do not speed up; the value was inside the 12.8-21.3K estimated beforehand | keeping 10658 would overestimate the L40S pods' TTFT by about 1.7x and break stickiness earlier than their queues justify |
+| 19 | 12-13 | Own load script `scripts/llmd_load.py`: one run is one point; one line per request in `results/raw/<group>/`, one summary line per point in `results/<date>-llmd-prefix-routing/points.jsonl` (as `pytorch/` does), not `results/runs.jsonl`; vLLM `--enable-prompt-tokens-details` on both paths | `bench.py` and schema v1 wrap `vllm bench serve`, which this experiment does not use; cached tokens per request give hits by turn number (first turns against repeat turns), which per-pod counters cannot | per-pod counters only: the hit rate of a whole run, with first turns (misses by design) mixed in |
