@@ -46,6 +46,9 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" sh -s - --writ
 until kubectl get node -o name 2>/dev/null | grep -q .; do sleep 2; done
 kubectl wait --for=condition=Ready node --all --timeout=300s
 grep -rlq nvidia /var/lib/rancher/k3s/agent/etc/containerd/ || { echo "k3s: no nvidia runtime" >&2; exit 1; }
+# The RuntimeClass comes from a k3s addon manifest applied a few seconds after the node is Ready
+# (2026-12-13: not there yet on the first check); wait for the object, as for the node above.
+for _ in $(seq 30); do kubectl get runtimeclass nvidia >/dev/null 2>&1 && break; sleep 2; done
 kubectl get runtimeclass nvidia
 
 t "3/6 helm"

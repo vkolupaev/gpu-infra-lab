@@ -72,10 +72,15 @@ Needs root and an NVIDIA driver on the host. Two details of a single-node GPU cl
 
 Measured on that VM: KV cache memory 31.34 GiB per replica, so 221,696 tokens (vLLM startup
 log); the stack came up in 392 s after the node was ready (image pull and weights download
-included).
+included). Repeated on 2026-12-13 on a fresh VM with 2x NVIDIA L40S (same 46068 MiB per GPU,
+driver 580.95.05, 350 W): the same 221,696 tokens; the script took 344 s for steps 2-6 on its
+second run (image pull and weights download included), after its first run stopped on the
+`nvidia` RuntimeClass, which k3s created a few seconds after the node was Ready (the script now
+waits for it); the VM was reachable over SSH 13 minutes after it was created.
 
-Calibration on another GPU type, model, TP or chunk size (the guide's Job; `CHUNK_SIZE` must
-equal `--max-num-batched-tokens`), then put the value into `values/router-gpu.values.yaml`:
+Calibration on another GPU type (18247 tokens/s on one L40S, 10658 on one L40), model, TP or
+chunk size (the guide's Job; `CHUNK_SIZE` must equal `--max-num-batched-tokens`), then put the
+value into `values/router-gpu.values.yaml`:
 
 ```bash
 B=https://raw.githubusercontent.com/llm-d/llm-d/v1.1.0/guides/recipes/router/calibration
