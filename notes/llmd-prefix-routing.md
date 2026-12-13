@@ -21,6 +21,10 @@ https://github.com/llm-d/llm-d/tree/release-1.1/guides/optimized-baseline
 | 6 | N_cache | ceil(D / C1), replicas needed to hold every active history once | — |
 | 7 | λ, T, L̄ | new conversations per second, time a conversation stays active (pauses included), mean history length; D = λ x T x L̄ (Little's law) | 1/s, s, tokens |
 | 8 | KV per token | layers x KV heads x head size x 2 (K and V) x bytes per value | bytes |
+| 9 | K | turns of one conversation, the first included | — |
+| 10 | S | tokens of the message a conversation starts with (the document) | tokens |
+| 11 | E | replicas a conversation touches under random routing: N x (1 - (1 - 1/N)^K); each touch is one full prefill of the history, so while L <= 1 about (E - 1) / (K - 1) of the repeat turns recompute it, against none with prefix-aware routing | — |
+| 12 | M | conversations active at the same time; D is about M x (S + K x tokens added per turn) | — |
 
 </details>
 
