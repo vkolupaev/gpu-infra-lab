@@ -18,6 +18,7 @@ The script has five parts, in the order a request flows through them:
 Writes (paths relative to --out, the repo root by default):
     results/raw/<group>/requests.jsonl   one line per request
     results/raw/<group>/samples.jsonl    per-pod gauges (KV usage, queue) every --sample-every s
+    results/raw/<group>/pauses.jsonl     the think time after each turn (order of turns)
     results/raw/<group>/meta.json        arguments, pods, counters before and after, versions
     results/<date>-llmd-prefix-routing/points.jsonl   one summary line per point
 
@@ -96,6 +97,7 @@ class Dialog:
 
     def __init__(self, tag: str, idx: int, start_words: int, question_words: int):
         self.idx = idx
+        self.tag = tag
         self.question_words = question_words
         self.rng = random.Random(f"{tag}-{idx}")
         doc = " ".join(self.rng.choice(WORDS) for _ in range(start_words))
@@ -258,6 +260,10 @@ class Recorder:
     def sample(self, row: dict) -> None:
         self._append("samples.jsonl", row)
 
+    def pause(self, dialog: int, turn: int, seconds: float) -> None:
+        """The think time after a turn, so the order of turns can be rebuilt from the raw data."""
+        self._append("pauses.jsonl", {"dialog": dialog, "after_turn": turn, "pause_s": round(seconds, 3)})
+
 
 def percentile(values: list[float], q: float) -> float | None:
     """Linear interpolation between closest ranks (numpy's default method)."""
@@ -328,7 +334,20 @@ def summarize(records: list[dict], before: dict, after: dict, c1_tokens: int, di
 # --- Run ----------------------------------------------------------------------------------
 
 
+def think_time(args: argparse.Namespace, rng: random.Random) -> float:
+    """Pause between an answer and the next turn: fixed, or exponential with mean --pause.
+
+    Identical pauses and lengths keep the dialogs in a fixed round-robin order, the worst case
+    for an LRU cache (a cycle one longer than the cache never hits); random pauses mix the order
+    as independent users would.
+    """
+    if args.pause <= 0 or args.pause_dist == "fixed":
+        return max(args.pause, 0.0)
+    return rng.expovariate(1 / args.pause)
+
+
 def worker(dialog: Dialog, args: argparse.Namespace, target: str, rec: Recorder, t0: float) -> None:
+    pause_rng = random.Random(f"{dialog.tag}-{dialog.idx}-pause")  # reproducible per dialog
     time.sleep(dialog.idx * args.stagger)
     for turn in range(1, args.turns + 1):
         row = {"path": args.path, "dialog": dialog.idx, "turn": turn, "t_start_utc": utc_now()}
@@ -348,7 +367,9 @@ def worker(dialog: Dialog, args: argparse.Namespace, target: str, rec: Recorder,
             flush=True,
         )
         if turn < args.turns:
-            time.sleep(args.pause)
+            pause = think_time(args, pause_rng)
+            rec.pause(dialog.idx, turn, pause)
+            time.sleep(pause)
 
 
 def git(*args: str) -> str | None:
@@ -374,7 +395,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--turns", type=int, default=4, help="requests per dialog, first one included")
     p.add_argument("--question-words", type=int, default=150)
     p.add_argument("--answer-tokens", type=int, default=150, help="fixed answer length (ignore_eos)")
-    p.add_argument("--pause", type=float, default=5.0, help="seconds between an answer and the next turn")
+    p.add_argument("--pause", type=float, default=30.0, help="mean seconds between an answer and the next turn")
+    p.add_argument("--pause-dist", choices=["exp", "fixed"], default="exp", help="exp: random think time")
     p.add_argument("--stagger", type=float, default=2.0, help="seconds between dialog starts")
     p.add_argument("--c1", type=int, default=221696, help="KV capacity of one replica, tokens (vLLM log)")
     p.add_argument("--tag", required=True, help="run label; makes documents unique per run")
@@ -437,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         "question_words": args.question_words,
         "answer_tokens": args.answer_tokens,
         "pause_s": args.pause,
+        "pause_dist": args.pause_dist,
         "c1_tokens": args.c1,
         **summarize(rec.records, before, after, args.c1, args.dialogs),
         "duration_s": duration,

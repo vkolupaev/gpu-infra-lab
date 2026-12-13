@@ -146,3 +146,15 @@ def test_main_end_to_end(tmp_path):
     point = json.loads(next((tmp_path / "results").glob("*-llmd-prefix-routing/points.jsonl")).read_text())
     assert point["requests"] == 6 and point["errors"] == 0
     assert 0 < point["hit_share_repeat_turns"] < 1
+
+
+def test_think_time_fixed_and_exponential():
+    import argparse
+    import random
+
+    fixed = argparse.Namespace(pause=2.0, pause_dist="fixed")
+    assert llmd_load.think_time(fixed, random.Random(0)) == 2.0
+    exp = argparse.Namespace(pause=30.0, pause_dist="exp")
+    draws = [llmd_load.think_time(exp, random.Random(i)) for i in range(4000)]
+    assert min(draws) > 0
+    assert 28 < sum(draws) / len(draws) < 32  # mean 30 s within sampling noise
