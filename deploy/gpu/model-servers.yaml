@@ -38,6 +38,8 @@ spec:
             # Explicit so the router calibration (CHUNK_SIZE) and the runs use the same chunk.
             - --max-num-batched-tokens=8192
             - --enable-prefix-caching
+            # Per-request cached tokens in usage: the load script reads hits per turn from them.
+            - --enable-prompt-tokens-details
             - --gpu-memory-utilization=0.9
           env:
             - name: HF_HOME

@@ -4,9 +4,10 @@
 router:
   epp:
     # Same plugins as the Optimized Baseline guide; only peakPrefillThroughput changes. Measured
-    # on 2026-12-12 with the guide's calibration Job (guides/recipes/router/calibration,
-    # CHUNK_SIZE=8192 = vLLM --max-num-batched-tokens): 10658 tokens/s for Qwen3-4B-Instruct-2507,
-    # BF16, TP=1 on one NVIDIA L40. Another GPU type, model, TP or chunk size needs a new value.
+    # on 2026-12-13 with the guide's calibration Job (guides/recipes/router/calibration,
+    # CHUNK_SIZE=8192 = vLLM --max-num-batched-tokens): 18247 tokens/s for Qwen3-4B-Instruct-2507,
+    # BF16, TP=1 on one NVIDIA L40S (10658 on one L40 on 2026-12-12). Another GPU type, model, TP
+    # or chunk size needs a new value.
     pluginsConfigFile: "optimized-baseline-plugins.yaml"
     pluginsCustomConfig:
       optimized-baseline-plugins.yaml: |
@@ -17,7 +18,7 @@ router:
         - type: inflight-load-producer
         - type: prefix-cache-affinity-filter
           parameters:
-            peakPrefillThroughput: 10658
+            peakPrefillThroughput: 18247
         - type: token-load-scorer
         schedulingProfiles:
         - name: default
