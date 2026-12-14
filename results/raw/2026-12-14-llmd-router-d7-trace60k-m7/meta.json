@@ -1,0 +1,61 @@
+{
+  "group": "2026-12-14-llmd-router-d7-trace60k-m7",
+  "args": {
+    "path": "router",
+    "dialogs": "7",
+    "start_words": "60000",
+    "turns": "6",
+    "question_words": "150",
+    "answer_tokens": "150",
+    "pause": "30.0",
+    "pause_dist": "exp",
+    "stagger": "2.0",
+    "c1": "221696",
+    "tag": "trace60k-m7",
+    "ns": "llm-d-lab",
+    "timeout": "600.0",
+    "sample_every": "2.0",
+    "out": ".",
+    "target": "None",
+    "pods": "None"
+  },
+  "pods": {
+    "vllm-78ddfbd64d-52z8z": "10.42.0.18:8000",
+    "vllm-78ddfbd64d-d74cs": "10.42.0.17:8000"
+  },
+  "target": "10.43.142.82:80",
+  "started_utc": "2026-12-14T11:22:48Z",
+  "duration_s": 378.9,
+  "counters_before": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 1113.0,
+      "queries": 41642600.0,
+      "hits": 24289728.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 1129.0,
+      "queries": 42194239.0,
+      "hits": 22916864.0,
+      "preemptions": 0.0
+    }
+  },
+  "counters_after": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 1134.0,
+      "queries": 42922052.0,
+      "hits": 25218368.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 1150.0,
+      "queries": 43476598.0,
+      "hits": 23881600.0,
+      "preemptions": 0.0
+    }
+  },
+  "git_commit": "bbda591cc3d5e16954793e04aacbcd9b936afed8",
+  "git_dirty": false,
+  "gpu_name": "NVIDIA L40S",
+  "model": "Qwen/Qwen3-4B-Instruct-2507"
+}

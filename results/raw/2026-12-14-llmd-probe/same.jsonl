@@ -1,0 +1,80 @@
+{"mode": "same", "i": 0, "run": "router_cold", "ttft_ms": 108.5, "e2el_ms": 1962.4, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 0, "run": "router_hit", "ttft_ms": 38.4, "e2el_ms": 1891.0, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 0, "run": "bypass", "ttft_ms": 38.6, "e2el_ms": 1891.5, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 0, "run": "compare", "chars": 827, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 1, "run": "router_cold", "ttft_ms": 109.8, "e2el_ms": 1963.2, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 1, "run": "router_hit", "ttft_ms": 37.7, "e2el_ms": 1890.2, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 1, "run": "bypass", "ttft_ms": 103.3, "e2el_ms": 1957.2, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 1, "run": "compare", "chars": 818, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 2, "run": "router_cold", "ttft_ms": 107.2, "e2el_ms": 1961.6, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 2, "run": "router_hit", "ttft_ms": 42.6, "e2el_ms": 1897.1, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 2, "run": "bypass", "ttft_ms": 104.1, "e2el_ms": 1957.4, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 2, "run": "compare", "chars": 788, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 3, "run": "router_cold", "ttft_ms": 109.6, "e2el_ms": 1966.9, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 3, "run": "router_hit", "ttft_ms": 36.4, "e2el_ms": 1889.5, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 3, "run": "bypass", "ttft_ms": 110.1, "e2el_ms": 1964.1, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 3, "run": "compare", "chars": 823, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 4, "run": "router_cold", "ttft_ms": 106.2, "e2el_ms": 1960.0, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 4, "run": "router_hit", "ttft_ms": 32.4, "e2el_ms": 1885.9, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 4, "run": "bypass", "ttft_ms": 102.2, "e2el_ms": 1956.4, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 4, "run": "compare", "chars": 812, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 5, "run": "router_cold", "ttft_ms": 105.1, "e2el_ms": 1958.8, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 5, "run": "router_hit", "ttft_ms": 37.5, "e2el_ms": 1890.6, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 5, "run": "bypass", "ttft_ms": 39.8, "e2el_ms": 1887.0, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 5, "run": "compare", "chars": 818, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 6, "run": "router_cold", "ttft_ms": 94.5, "e2el_ms": 1949.5, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 6, "run": "router_hit", "ttft_ms": 35.9, "e2el_ms": 1890.1, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 6, "run": "bypass", "ttft_ms": 43.9, "e2el_ms": 1897.8, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 6, "run": "compare", "chars": 771, "diverge_router_hit": 537, "diverge_bypass": 537}
+{"mode": "same", "i": 7, "run": "router_cold", "ttft_ms": 117.3, "e2el_ms": 1970.7, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 7, "run": "router_hit", "ttft_ms": 42.4, "e2el_ms": 1892.4, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 7, "run": "bypass", "ttft_ms": 33.8, "e2el_ms": 1886.8, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 7, "run": "compare", "chars": 797, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 8, "run": "router_cold", "ttft_ms": 109.2, "e2el_ms": 1964.8, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 8, "run": "router_hit", "ttft_ms": 43.8, "e2el_ms": 1893.3, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 8, "run": "bypass", "ttft_ms": 31.3, "e2el_ms": 1885.3, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 8, "run": "compare", "chars": 783, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 9, "run": "router_cold", "ttft_ms": 115.3, "e2el_ms": 1963.3, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 9, "run": "router_hit", "ttft_ms": 39.4, "e2el_ms": 1890.9, "prompt_tokens": 2026, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 9, "run": "bypass", "ttft_ms": 106.7, "e2el_ms": 1960.4, "prompt_tokens": 2026, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 9, "run": "compare", "chars": 697, "diverge_router_hit": 567, "diverge_bypass": null}
+{"mode": "same", "i": 10, "run": "router_cold", "ttft_ms": 107.8, "e2el_ms": 1961.7, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 10, "run": "router_hit", "ttft_ms": 40.6, "e2el_ms": 1892.7, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 10, "run": "bypass", "ttft_ms": 38.8, "e2el_ms": 1888.3, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 10, "run": "compare", "chars": 780, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 11, "run": "router_cold", "ttft_ms": 106.5, "e2el_ms": 1960.6, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 11, "run": "router_hit", "ttft_ms": 41.8, "e2el_ms": 1891.0, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 11, "run": "bypass", "ttft_ms": 104.2, "e2el_ms": 1957.6, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 11, "run": "compare", "chars": 767, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 12, "run": "router_cold", "ttft_ms": 108.2, "e2el_ms": 1961.5, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 12, "run": "router_hit", "ttft_ms": 34.0, "e2el_ms": 1889.3, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 12, "run": "bypass", "ttft_ms": 36.3, "e2el_ms": 1889.1, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 12, "run": "compare", "chars": 787, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 13, "run": "router_cold", "ttft_ms": 107.9, "e2el_ms": 1961.2, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 13, "run": "router_hit", "ttft_ms": 43.0, "e2el_ms": 1893.2, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 13, "run": "bypass", "ttft_ms": 103.0, "e2el_ms": 1956.7, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 13, "run": "compare", "chars": 785, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 14, "run": "router_cold", "ttft_ms": 106.8, "e2el_ms": 1960.5, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 14, "run": "router_hit", "ttft_ms": 48.5, "e2el_ms": 1900.6, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 14, "run": "bypass", "ttft_ms": 37.4, "e2el_ms": 1889.5, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 14, "run": "compare", "chars": 805, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 15, "run": "router_cold", "ttft_ms": 108.7, "e2el_ms": 1961.3, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 15, "run": "router_hit", "ttft_ms": 40.9, "e2el_ms": 1894.9, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 15, "run": "bypass", "ttft_ms": 105.8, "e2el_ms": 1958.8, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 15, "run": "compare", "chars": 817, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 16, "run": "router_cold", "ttft_ms": 113.9, "e2el_ms": 1966.5, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 16, "run": "router_hit", "ttft_ms": 36.7, "e2el_ms": 1896.2, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 16, "run": "bypass", "ttft_ms": 34.0, "e2el_ms": 1887.6, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 16, "run": "compare", "chars": 809, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 17, "run": "router_cold", "ttft_ms": 115.7, "e2el_ms": 1969.0, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 17, "run": "router_hit", "ttft_ms": 42.4, "e2el_ms": 1892.4, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 17, "run": "bypass", "ttft_ms": 36.7, "e2el_ms": 1888.0, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 17, "run": "compare", "chars": 808, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 18, "run": "router_cold", "ttft_ms": 112.7, "e2el_ms": 1966.7, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 18, "run": "router_hit", "ttft_ms": 43.5, "e2el_ms": 1892.4, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 18, "run": "bypass", "ttft_ms": 104.4, "e2el_ms": 1958.0, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 18, "run": "compare", "chars": 815, "diverge_router_hit": null, "diverge_bypass": null}
+{"mode": "same", "i": 19, "run": "router_cold", "ttft_ms": 107.4, "e2el_ms": 1960.3, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 19, "run": "router_hit", "ttft_ms": 35.8, "e2el_ms": 1888.6, "prompt_tokens": 2027, "cached_tokens": 1984, "completion_tokens": 150}
+{"mode": "same", "i": 19, "run": "bypass", "ttft_ms": 105.0, "e2el_ms": 1957.9, "prompt_tokens": 2027, "cached_tokens": 0, "completion_tokens": 150}
+{"mode": "same", "i": 19, "run": "compare", "chars": 782, "diverge_router_hit": null, "diverge_bypass": null}

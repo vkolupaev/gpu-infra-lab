@@ -1,0 +1,46 @@
+[    31 s] router d00 t1 prompt  60,188 cached   0.0% TTFT 8230.7 ms
+[    33 s] router d01 t1 prompt  60,188 cached   0.0% TTFT 8310.0 ms
+[    33 s] router d03 t1 prompt  60,188 cached   0.0% TTFT 12286.2 ms
+[    34 s] router d06 t1 prompt  60,188 cached   0.0% TTFT 14677.0 ms
+[    37 s] router d02 t1 prompt  60,188 cached   0.0% TTFT 12144.7 ms
+[    38 s] router d01 t2 prompt  60,511 cached  99.6% TTFT 238.4 ms
+[    40 s] router d04 t1 prompt  60,188 cached   0.0% TTFT 16476.4 ms
+[    44 s] router d05 t1 prompt  60,188 cached   0.0% TTFT 29491.2 ms
+[    46 s] router d02 t2 prompt  60,511 cached  99.6% TTFT 343.3 ms
+[    67 s] router d06 t2 prompt  60,511 cached  99.6% TTFT 249.0 ms
+[    79 s] router d05 t2 prompt  60,511 cached  99.6% TTFT 241.6 ms
+[    82 s] router d02 t3 prompt  60,834 cached  99.6% TTFT 309.7 ms
+[    85 s] router d00 t2 prompt  60,511 cached   0.0% TTFT 8136.3 ms
+[    88 s] router d04 t2 prompt  60,511 cached  99.6% TTFT 272.9 ms
+[    98 s] router d05 t3 prompt  60,834 cached  99.6% TTFT 258.7 ms
+[   101 s] router d04 t3 prompt  60,834 cached  99.6% TTFT 320.3 ms
+[   115 s] router d06 t3 prompt  60,834 cached  99.6% TTFT 272.4 ms
+[   120 s] router d03 t2 prompt  60,511 cached   0.0% TTFT 8198.6 ms
+[   121 s] router d05 t4 prompt  61,157 cached  99.6% TTFT 330.4 ms
+[   123 s] router d02 t4 prompt  61,157 cached  63.4% TTFT 4758.3 ms
+[   127 s] router d06 t4 prompt  61,157 cached  99.6% TTFT 255.6 ms
+[   130 s] router d05 t5 prompt  61,480 cached  99.6% TTFT 251.5 ms
+[   131 s] router d06 t5 prompt  61,480 cached  99.6% TTFT 221.0 ms
+[   141 s] router d03 t3 prompt  60,834 cached  99.6% TTFT 250.2 ms
+[   144 s] router d01 t3 prompt  60,834 cached  99.6% TTFT 250.1 ms
+[   146 s] router d02 t5 prompt  61,480 cached  99.6% TTFT 222.3 ms
+[   154 s] router d05 t6 prompt  61,803 cached  99.6% TTFT 248.2 ms
+[   156 s] router d00 t3 prompt  60,834 cached  99.6% TTFT 253.2 ms
+[   170 s] router d04 t4 prompt  61,157 cached  60.8% TTFT 4720.0 ms
+[   194 s] router d03 t4 prompt  61,157 cached  62.4% TTFT 4543.8 ms
+[   197 s] router d01 t4 prompt  61,157 cached  99.6% TTFT 326.2 ms
+[   199 s] router d00 t4 prompt  61,157 cached  99.6% TTFT 357.0 ms
+[   201 s] router d02 t6 prompt  61,803 cached  99.6% TTFT 254.2 ms
+[   207 s] router d03 t5 prompt  61,480 cached  99.6% TTFT 251.6 ms
+[   215 s] router d01 t5 prompt  61,480 cached  99.6% TTFT 335.8 ms
+[   218 s] router d06 t6 prompt  61,803 cached  60.2% TTFT 5012.4 ms
+[   238 s] router d04 t5 prompt  61,480 cached  99.6% TTFT 193.9 ms
+[   258 s] router d01 t6 prompt  61,803 cached  99.6% TTFT 233.4 ms
+[   270 s] router d04 t6 prompt  61,803 cached  99.6% TTFT 235.3 ms
+[   291 s] router d03 t6 prompt  61,803 cached  99.6% TTFT 239.4 ms
+[   368 s] router d00 t5 prompt  61,480 cached  58.2% TTFT 4920.0 ms
+[   379 s] router d00 t6 prompt  61,803 cached  99.6% TTFT 257.0 ms
+== 2026-12-14-llmd-router-d7-trace60k-m7: 378.9 s, load 1.951 x C1, hits on repeat turns 0.8846, errors 0
+   p50@TTFT repeat turns = 257.0 ms, first turns = 12286.2 ms
+   vllm-78ddfbd64d-52z8z: requests 21, queried 1,279,452, hit 928,640 tokens (0.7258), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 21, queried 1,282,359, hit 964,736 tokens (0.7523), preemptions 0

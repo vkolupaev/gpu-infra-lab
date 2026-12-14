@@ -1,0 +1,12 @@
+{"mode": "hit", "words": 40000, "rep": 0, "ms": 4136.4, "prompt_tokens": 40308, "cached_tokens": 0}
+{"mode": "hit", "words": 40000, "rep": 1, "ms": 211.2, "prompt_tokens": 40308, "cached_tokens": 40000}
+{"mode": "hit", "words": 40000, "rep": 2, "ms": 171.2, "prompt_tokens": 40308, "cached_tokens": 40000}
+{"mode": "hit", "words": 40000, "rep": 3, "ms": 175.3, "prompt_tokens": 40308, "cached_tokens": 40000}
+{"mode": "hit", "words": 90000, "rep": 0, "ms": 15978.3, "prompt_tokens": 90308, "cached_tokens": 0}
+{"mode": "hit", "words": 90000, "rep": 1, "ms": 354.7, "prompt_tokens": 90308, "cached_tokens": 89984}
+{"mode": "hit", "words": 90000, "rep": 2, "ms": 367.2, "prompt_tokens": 90308, "cached_tokens": 89984}
+{"mode": "hit", "words": 90000, "rep": 3, "ms": 370.0, "prompt_tokens": 90308, "cached_tokens": 89984}
+{"mode": "hit", "words": 128000, "rep": 0, "ms": 30829.1, "prompt_tokens": 128309, "cached_tokens": 0}
+{"mode": "hit", "words": 128000, "rep": 1, "ms": 541.5, "prompt_tokens": 128309, "cached_tokens": 128000}
+{"mode": "hit", "words": 128000, "rep": 2, "ms": 528.1, "prompt_tokens": 128309, "cached_tokens": 128000}
+{"mode": "hit", "words": 128000, "rep": 3, "ms": 501.8, "prompt_tokens": 128309, "cached_tokens": 128000}

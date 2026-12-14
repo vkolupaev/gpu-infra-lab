@@ -1,0 +1,61 @@
+{
+  "group": "2026-12-14-llmd-bypass-d10-rule40k-m10-r1",
+  "args": {
+    "path": "bypass",
+    "dialogs": "10",
+    "start_words": "40000",
+    "turns": "6",
+    "question_words": "150",
+    "answer_tokens": "150",
+    "pause": "30.0",
+    "pause_dist": "exp",
+    "stagger": "2.0",
+    "c1": "221696",
+    "tag": "rule40k-m10-r1",
+    "ns": "llm-d-lab",
+    "timeout": "600.0",
+    "sample_every": "2.0",
+    "out": ".",
+    "target": "None",
+    "pods": "None"
+  },
+  "pods": {
+    "vllm-78ddfbd64d-52z8z": "10.42.0.18:8000",
+    "vllm-78ddfbd64d-d74cs": "10.42.0.17:8000"
+  },
+  "target": "10.43.9.101:80",
+  "started_utc": "2026-12-14T10:57:19Z",
+  "duration_s": 327.3,
+  "counters_before": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 1083.0,
+      "queries": 40411646.0,
+      "hits": 23767680.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 1099.0,
+      "queries": 40965223.0,
+      "hits": 22531392.0,
+      "preemptions": 0.0
+    }
+  },
+  "counters_after": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 1113.0,
+      "queries": 41642600.0,
+      "hits": 24289728.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 1129.0,
+      "queries": 42194239.0,
+      "hits": 22916864.0,
+      "preemptions": 0.0
+    }
+  },
+  "git_commit": "bbda591cc3d5e16954793e04aacbcd9b936afed8",
+  "git_dirty": false,
+  "gpu_name": "NVIDIA L40S",
+  "model": "Qwen/Qwen3-4B-Instruct-2507"
+}
