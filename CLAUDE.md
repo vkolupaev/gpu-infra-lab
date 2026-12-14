@@ -98,7 +98,7 @@ copy its private context (employer, career notes) into this repo.
   `huggingface_hub` for offline runs
 - `deploy/` - Kubernetes manifests and Helm values for the llm-d prefix-routing experiment
   (pinned llm-d v1.1.0 guides are referenced, not copied); local stack: `scripts/llmd-up-kind.sh`,
-  GPU VM (k3s): `scripts/llmd-up-gpu.sh`; load: `scripts/llmd_load.py` (multi-turn dialogs, one point per run); series: `scripts/llmd-series.sh` (unattended, both paths per point)
+  GPU VM (k3s): `scripts/llmd-up-gpu.sh`; load: `scripts/llmd_load.py` (multi-turn dialogs, one point per run); series: `scripts/llmd-series.sh` (unattended, both paths per point); probes: `scripts/llmd_probe.py` (tokenizer cost, a hit inside a pod, router overhead on short requests, same answers with and without the cache)
 - `.githooks/` - pre-commit hook (`git config core.hooksPath .githooks`); `.gitleaks.toml` - secret rules
 - `.yamllint` - yamllint config for `deploy/` (default rules, line length 120, no `document-start`)
 

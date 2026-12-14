@@ -9,7 +9,8 @@
 #     bash scripts/llmd-series.sh 3 5 8 11 13
 # REPEATS=n runs every point n times (tags -r1 ... -rn); EXTRA_ARGS are passed to the load script
 # as is (local tests: --target and --pods). Output: results/raw/<group>/ per point,
-# results/<date>-llmd-prefix-routing/points.jsonl, and the log results/raw/series-<TAG>.log.
+# results/<date>-llmd-prefix-routing/points.jsonl, and the log
+# results/raw/<date>-llmd-series-<TAG>/series.log (a group of its own, like every raw output).
 set -uo pipefail
 
 : "${TAG:?set TAG}" "${START_WORDS:?set START_WORDS}" "${TURNS:?set TURNS}"
@@ -21,8 +22,9 @@ REPEATS=${REPEATS:-1}
 EXTRA_ARGS=${EXTRA_ARGS:-}
 [ "$#" -ge 1 ] || { echo "give the M values as arguments" >&2; exit 2; }
 
-mkdir -p results/raw
-log="results/raw/series-${TAG}.log"
+log_dir="results/raw/$(date -u +%F)-llmd-series-${TAG}"
+mkdir -p "$log_dir"
+log="${log_dir}/series.log"
 failed=0
 flip=0
 {

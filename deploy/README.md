@@ -89,5 +89,17 @@ GUIDE_NAME=router NAMESPACE=llm-d-lab MODEL_NAME=Qwen/Qwen3-4B-Instruct-2507 CHU
   bash calibrate.sh
 ```
 
+Short probes beside the series (`scripts/llmd_probe.py`; one JSON line per measurement, saved
+as raw data). Two run inside a model server pod, two on the host:
+
+```bash
+G=results/raw/$(date -u +%F)-llmd-probe; mkdir -p $G
+kubectl -n llm-d-lab exec -i deploy/vllm -c vllm -- python3 - tokenize < scripts/llmd_probe.py | tee $G/tokenize.jsonl
+kubectl -n llm-d-lab exec -i deploy/vllm -c vllm -- python3 - hit < scripts/llmd_probe.py | tee $G/hit.jsonl
+python3 scripts/llmd_probe.py short | tee $G/short.jsonl
+python3 scripts/llmd_probe.py same | tee $G/same.jsonl
+kubectl -n llm-d-lab get pods -o json > $G/pods.json   # resource requests and limits of every pod
+```
+
 Remove: `k3s-uninstall.sh` (the weights stay in `/var/lib/hf-cache`); destroy the VM after the
 raw data is copied off.
