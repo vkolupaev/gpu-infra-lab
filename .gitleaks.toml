@@ -7,3 +7,8 @@ id = "huggingface-access-token"
 description = "Hugging Face access token (not in the 8.16 default rules)"
 regex = '''\bhf_[A-Za-z0-9]{34}\b'''
 keywords = ["hf_"]
+
+# pinned Qwen3-4B model revision (Hugging Face commit), public, not a secret
+[allowlist]
+description = "pinned Qwen3-4B model revision (Hugging Face commit), public, not a secret"
+regexes = ['''cdbee75f17c01a7cc42f958dc650907174af0554''']
