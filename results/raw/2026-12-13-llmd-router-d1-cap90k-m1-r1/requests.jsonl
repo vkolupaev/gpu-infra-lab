@@ -1,0 +1,6 @@
+{"path": "router", "dialog": 0, "turn": 1, "t_start_utc": "2026-12-13T15:52:19.899Z", "ttft_ms": 16293.2, "e2el_ms": 20749.2, "prompt_tokens": 90190, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "router", "dialog": 0, "turn": 2, "t_start_utc": "2026-12-13T15:52:43.256Z", "ttft_ms": 361.5, "e2el_ms": 4882.1, "prompt_tokens": 90513, "cached_tokens": 90304, "completion_tokens": 150}
+{"path": "router", "dialog": 0, "turn": 3, "t_start_utc": "2026-12-13T15:52:50.206Z", "ttft_ms": 362.0, "e2el_ms": 4900.9, "prompt_tokens": 90836, "cached_tokens": 90624, "completion_tokens": 150}
+{"path": "router", "dialog": 0, "turn": 4, "t_start_utc": "2026-12-13T15:53:26.700Z", "ttft_ms": 327.0, "e2el_ms": 4896.9, "prompt_tokens": 91159, "cached_tokens": 90944, "completion_tokens": 150}
+{"path": "router", "dialog": 0, "turn": 5, "t_start_utc": "2026-12-13T15:53:41.921Z", "ttft_ms": 366.9, "e2el_ms": 4920.3, "prompt_tokens": 91482, "cached_tokens": 91264, "completion_tokens": 150}
+{"path": "router", "dialog": 0, "turn": 6, "t_start_utc": "2026-12-13T15:53:52.437Z", "ttft_ms": 398.7, "e2el_ms": 4958.4, "prompt_tokens": 91805, "cached_tokens": 91584, "completion_tokens": 150}

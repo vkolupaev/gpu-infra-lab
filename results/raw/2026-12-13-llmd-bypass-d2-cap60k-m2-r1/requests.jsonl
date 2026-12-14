@@ -1,0 +1,12 @@
+{"path": "bypass", "dialog": 0, "turn": 1, "t_start_utc": "2026-12-13T16:49:40.617Z", "ttft_ms": 8301.6, "e2el_ms": 21400.2, "prompt_tokens": 60191, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "bypass", "dialog": 1, "turn": 1, "t_start_utc": "2026-12-13T16:49:42.623Z", "ttft_ms": 14161.3, "e2el_ms": 19563.9, "prompt_tokens": 60191, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "bypass", "dialog": 1, "turn": 2, "t_start_utc": "2026-12-13T16:50:13.614Z", "ttft_ms": 251.3, "e2el_ms": 5720.1, "prompt_tokens": 60514, "cached_tokens": 60288, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 2, "t_start_utc": "2026-12-13T16:50:13.862Z", "ttft_ms": 299.7, "e2el_ms": 5692.8, "prompt_tokens": 60514, "cached_tokens": 60288, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 3, "t_start_utc": "2026-12-13T16:51:24.930Z", "ttft_ms": 8058.7, "e2el_ms": 11702.3, "prompt_tokens": 60837, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "bypass", "dialog": 1, "turn": 3, "t_start_utc": "2026-12-13T16:51:42.873Z", "ttft_ms": 8236.0, "e2el_ms": 11862.0, "prompt_tokens": 60837, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "bypass", "dialog": 1, "turn": 4, "t_start_utc": "2026-12-13T16:52:27.741Z", "ttft_ms": 248.1, "e2el_ms": 3879.3, "prompt_tokens": 61160, "cached_tokens": 60928, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 4, "t_start_utc": "2026-12-13T16:52:36.264Z", "ttft_ms": 342.2, "e2el_ms": 3970.3, "prompt_tokens": 61160, "cached_tokens": 60608, "completion_tokens": 150}
+{"path": "bypass", "dialog": 1, "turn": 5, "t_start_utc": "2026-12-13T16:52:51.834Z", "ttft_ms": 399.2, "e2el_ms": 4046.3, "prompt_tokens": 61483, "cached_tokens": 60608, "completion_tokens": 150}
+{"path": "bypass", "dialog": 1, "turn": 6, "t_start_utc": "2026-12-13T16:53:31.080Z", "ttft_ms": 340.4, "e2el_ms": 3993.7, "prompt_tokens": 61806, "cached_tokens": 61248, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 5, "t_start_utc": "2026-12-13T16:53:48.326Z", "ttft_ms": 347.9, "e2el_ms": 3980.6, "prompt_tokens": 61483, "cached_tokens": 60928, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 6, "t_start_utc": "2026-12-13T16:54:09.814Z", "ttft_ms": 340.5, "e2el_ms": 3995.7, "prompt_tokens": 61806, "cached_tokens": 61248, "completion_tokens": 150}

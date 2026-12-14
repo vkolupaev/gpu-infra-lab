@@ -1,0 +1,61 @@
+{
+  "group": "2026-12-13-llmd-bypass-d5-cap60k-m5-r1",
+  "args": {
+    "path": "bypass",
+    "dialogs": "5",
+    "start_words": "60000",
+    "turns": "6",
+    "question_words": "150",
+    "answer_tokens": "150",
+    "pause": "30.0",
+    "pause_dist": "exp",
+    "stagger": "2.0",
+    "c1": "221696",
+    "tag": "cap60k-m5-r1",
+    "ns": "llm-d-lab",
+    "timeout": "600.0",
+    "sample_every": "2.0",
+    "out": ".",
+    "target": "None",
+    "pods": "None"
+  },
+  "pods": {
+    "vllm-78ddfbd64d-52z8z": "10.42.0.18:8000",
+    "vllm-78ddfbd64d-d74cs": "10.42.0.17:8000"
+  },
+  "target": "10.43.9.101:80",
+  "started_utc": "2026-12-13T17:10:04Z",
+  "duration_s": 287.5,
+  "counters_before": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 762.0,
+      "queries": 27566184.0,
+      "hits": 17007040.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 728.0,
+      "queries": 25330350.0,
+      "hits": 15865344.0,
+      "preemptions": 0.0
+    }
+  },
+  "counters_after": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 781.0,
+      "queries": 28727578.0,
+      "hits": 17716096.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 739.0,
+      "queries": 25998911.0,
+      "hits": 16124096.0,
+      "preemptions": 0.0
+    }
+  },
+  "git_commit": "6bb9f3d298bbe35586d08f991d93bda72e4430b0",
+  "git_dirty": false,
+  "gpu_name": "NVIDIA L40S",
+  "model": "Qwen/Qwen3-4B-Instruct-2507"
+}

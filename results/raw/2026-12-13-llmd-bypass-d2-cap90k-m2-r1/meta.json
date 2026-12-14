@@ -1,0 +1,61 @@
+{
+  "group": "2026-12-13-llmd-bypass-d2-cap90k-m2-r1",
+  "args": {
+    "path": "bypass",
+    "dialogs": "2",
+    "start_words": "90000",
+    "turns": "6",
+    "question_words": "150",
+    "answer_tokens": "150",
+    "pause": "30.0",
+    "pause_dist": "exp",
+    "stagger": "2.0",
+    "c1": "221696",
+    "tag": "cap90k-m2-r1",
+    "ns": "llm-d-lab",
+    "timeout": "600.0",
+    "sample_every": "2.0",
+    "out": ".",
+    "target": "None",
+    "pods": "None"
+  },
+  "pods": {
+    "vllm-78ddfbd64d-52z8z": "10.42.0.18:8000",
+    "vllm-78ddfbd64d-d74cs": "10.42.0.17:8000"
+  },
+  "target": "10.43.9.101:80",
+  "started_utc": "2026-12-13T15:58:13Z",
+  "duration_s": 269.6,
+  "counters_before": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 600.0,
+      "queries": 14442883.0,
+      "hits": 9242240.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 584.0,
+      "queries": 13668248.0,
+      "hits": 8564800.0,
+      "preemptions": 0.0
+    }
+  },
+  "counters_after": {
+    "vllm-78ddfbd64d-52z8z": {
+      "requests": 604.0,
+      "queries": 14807846.0,
+      "hits": 9424448.0,
+      "preemptions": 0.0
+    },
+    "vllm-78ddfbd64d-d74cs": {
+      "requests": 592.0,
+      "queries": 14395267.0,
+      "hits": 9108864.0,
+      "preemptions": 0.0
+    }
+  },
+  "git_commit": "6bb9f3d298bbe35586d08f991d93bda72e4430b0",
+  "git_dirty": false,
+  "gpu_name": "NVIDIA L40S",
+  "model": "Qwen/Qwen3-4B-Instruct-2507"
+}

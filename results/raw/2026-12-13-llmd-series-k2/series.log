@@ -1,0 +1,203 @@
+== series k2: S=10000 words, K=2, pause 1 s (fixed), M: 10, repeats 4
+   commit 6bb9f3d, 2026-12-13T14:50:32Z
+[2026-12-13T14:50:32Z] M=10 repeat 1 path router
+[     1 s] router d00 t1 prompt  10,089 cached   0.0% TTFT 655.6 ms
+[     3 s] router d00 t2 prompt  10,194 cached  99.2% TTFT 83.1 ms
+[     3 s] router d01 t1 prompt  10,089 cached   0.0% TTFT 712.8 ms
+[     5 s] router d01 t2 prompt  10,194 cached  99.2% TTFT 88.0 ms
+[     5 s] router d02 t1 prompt  10,089 cached   0.0% TTFT 608.6 ms
+[     7 s] router d02 t2 prompt  10,194 cached  99.2% TTFT 76.2 ms
+[     7 s] router d03 t1 prompt  10,089 cached   0.0% TTFT 608.0 ms
+[     9 s] router d03 t2 prompt  10,194 cached  99.2% TTFT 87.7 ms
+[     9 s] router d04 t1 prompt  10,089 cached   0.0% TTFT 610.5 ms
+[    11 s] router d04 t2 prompt  10,194 cached  99.2% TTFT 84.8 ms
+[    11 s] router d05 t1 prompt  10,089 cached   0.0% TTFT 611.1 ms
+[    13 s] router d05 t2 prompt  10,194 cached  99.2% TTFT 85.6 ms
+[    13 s] router d06 t1 prompt  10,090 cached   0.0% TTFT 629.4 ms
+[    15 s] router d06 t2 prompt  10,195 cached  99.2% TTFT 87.6 ms
+[    15 s] router d07 t1 prompt  10,089 cached   0.0% TTFT 619.8 ms
+[    17 s] router d07 t2 prompt  10,194 cached  99.2% TTFT 82.5 ms
+[    17 s] router d08 t1 prompt  10,089 cached   0.0% TTFT 612.6 ms
+[    19 s] router d08 t2 prompt  10,194 cached  99.2% TTFT 84.7 ms
+[    19 s] router d09 t1 prompt  10,089 cached   0.0% TTFT 612.7 ms
+[    21 s] router d09 t2 prompt  10,194 cached  99.2% TTFT 84.6 ms
+== 2026-12-13-llmd-router-d10-k2-m10-r1: 20.6 s, load 0.46 x C1, hits on repeat turns 0.9919, errors 0
+   p50@TTFT repeat turns = 84.8 ms, first turns = 612.7 ms
+   vllm-78ddfbd64d-52z8z: requests 10, queried 101,417, hit 50,560 tokens (0.4985), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 10, queried 101,415, hit 50,560 tokens (0.4985), preemptions 0
+[2026-12-13T14:50:54Z] M=10 repeat 1 path bypass
+[     1 s] bypass d00 t1 prompt  10,090 cached   0.0% TTFT 605.7 ms
+[     3 s] bypass d01 t1 prompt  10,090 cached   0.0% TTFT 631.7 ms
+[     3 s] bypass d00 t2 prompt  10,195 cached  99.2% TTFT 598.2 ms
+[     5 s] bypass d02 t1 prompt  10,090 cached   0.0% TTFT 614.6 ms
+[     5 s] bypass d01 t2 prompt  10,195 cached  99.2% TTFT 495.5 ms
+[     8 s] bypass d03 t1 prompt  10,090 cached   0.0% TTFT 609.9 ms
+[     8 s] bypass d02 t2 prompt  10,195 cached   0.0% TTFT 1055.7 ms
+[     9 s] bypass d04 t1 prompt  10,090 cached   0.0% TTFT 606.4 ms
+[     9 s] bypass d03 t2 prompt  10,195 cached  99.2% TTFT 101.1 ms
+[    11 s] bypass d05 t1 prompt  10,090 cached   0.0% TTFT 605.5 ms
+[    11 s] bypass d04 t2 prompt  10,195 cached   0.0% TTFT 616.1 ms
+[    13 s] bypass d05 t2 prompt  10,195 cached  99.2% TTFT 77.0 ms
+[    13 s] bypass d06 t1 prompt  10,090 cached   0.0% TTFT 610.1 ms
+[    16 s] bypass d07 t1 prompt  10,090 cached   0.0% TTFT 904.8 ms
+[    16 s] bypass d06 t2 prompt  10,195 cached   0.0% TTFT 1138.5 ms
+[    17 s] bypass d08 t1 prompt  10,090 cached   0.0% TTFT 608.6 ms
+[    17 s] bypass d07 t2 prompt  10,195 cached  99.2% TTFT 93.3 ms
+[    19 s] bypass d09 t1 prompt  10,090 cached   0.0% TTFT 606.6 ms
+[    19 s] bypass d08 t2 prompt  10,195 cached   0.0% TTFT 614.2 ms
+[    21 s] bypass d09 t2 prompt  10,195 cached   0.0% TTFT 622.0 ms
+== 2026-12-13-llmd-bypass-d10-k2-m10-r1: 21.1 s, load 0.46 x C1, hits on repeat turns 0.4959, errors 0
+   p50@TTFT repeat turns = 606.2 ms, first turns = 609.2 ms
+   vllm-78ddfbd64d-52z8z: requests 9, queried 91,335, hit 20,224 tokens (0.2214), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 11, queried 111,515, hit 30,336 tokens (0.272), preemptions 0
+[2026-12-13T14:51:15Z] M=10 repeat 2 path bypass
+[     1 s] bypass d00 t1 prompt  10,090 cached   0.0% TTFT 612.4 ms
+[     3 s] bypass d01 t1 prompt  10,090 cached   0.0% TTFT 608.4 ms
+[     3 s] bypass d00 t2 prompt  10,195 cached  99.2% TTFT 589.6 ms
+[     5 s] bypass d02 t1 prompt  10,090 cached   0.0% TTFT 607.4 ms
+[     5 s] bypass d01 t2 prompt  10,195 cached   0.0% TTFT 615.7 ms
+[     7 s] bypass d02 t2 prompt  10,195 cached  99.2% TTFT 81.6 ms
+[     7 s] bypass d03 t1 prompt  10,090 cached   0.0% TTFT 605.9 ms
+[     9 s] bypass d04 t1 prompt  10,090 cached   0.0% TTFT 604.5 ms
+[     9 s] bypass d03 t2 prompt  10,195 cached   0.0% TTFT 620.6 ms
+[    12 s] bypass d05 t1 prompt  10,090 cached   0.0% TTFT 607.8 ms
+[    12 s] bypass d04 t2 prompt  10,195 cached   0.0% TTFT 1144.7 ms
+[    13 s] bypass d06 t1 prompt  10,090 cached   0.0% TTFT 614.3 ms
+[    13 s] bypass d05 t2 prompt  10,195 cached  99.2% TTFT 75.6 ms
+[    15 s] bypass d06 t2 prompt  10,195 cached  99.2% TTFT 71.8 ms
+[    15 s] bypass d07 t1 prompt  10,090 cached   0.0% TTFT 597.9 ms
+[    17 s] bypass d08 t1 prompt  10,090 cached   0.0% TTFT 622.2 ms
+[    17 s] bypass d07 t2 prompt  10,195 cached  99.2% TTFT 586.5 ms
+[    20 s] bypass d09 t1 prompt  10,090 cached   0.0% TTFT 613.0 ms
+[    20 s] bypass d08 t2 prompt  10,195 cached   0.0% TTFT 1059.4 ms
+[    22 s] bypass d09 t2 prompt  10,195 cached   0.0% TTFT 619.8 ms
+== 2026-12-13-llmd-bypass-d10-k2-m10-r2: 21.8 s, load 0.46 x C1, hits on repeat turns 0.4959, errors 0
+   p50@TTFT repeat turns = 602.7 ms, first turns = 608.1 ms
+   vllm-78ddfbd64d-52z8z: requests 7, queried 70,945, hit 10,112 tokens (0.1425), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 13, queried 131,905, hit 40,448 tokens (0.3066), preemptions 0
+[2026-12-13T14:51:37Z] M=10 repeat 2 path router
+[     1 s] router d00 t1 prompt  10,089 cached   0.0% TTFT 620.9 ms
+[     3 s] router d00 t2 prompt  10,194 cached  99.2% TTFT 83.7 ms
+[     3 s] router d01 t1 prompt  10,089 cached   0.0% TTFT 615.7 ms
+[     5 s] router d01 t2 prompt  10,194 cached  99.2% TTFT 82.4 ms
+[     5 s] router d02 t1 prompt  10,089 cached   0.0% TTFT 616.0 ms
+[     7 s] router d02 t2 prompt  10,194 cached  99.2% TTFT 84.2 ms
+[     7 s] router d03 t1 prompt  10,089 cached   0.0% TTFT 611.6 ms
+[     9 s] router d03 t2 prompt  10,194 cached  99.2% TTFT 80.3 ms
+[     9 s] router d04 t1 prompt  10,089 cached   0.0% TTFT 614.0 ms
+[    11 s] router d04 t2 prompt  10,194 cached  99.2% TTFT 83.8 ms
+[    11 s] router d05 t1 prompt  10,089 cached   0.0% TTFT 614.0 ms
+[    13 s] router d05 t2 prompt  10,194 cached  99.2% TTFT 78.2 ms
+[    13 s] router d06 t1 prompt  10,089 cached   0.0% TTFT 616.4 ms
+[    15 s] router d06 t2 prompt  10,194 cached  99.2% TTFT 81.1 ms
+[    15 s] router d07 t1 prompt  10,089 cached   0.0% TTFT 612.4 ms
+[    17 s] router d07 t2 prompt  10,194 cached  99.2% TTFT 86.6 ms
+[    17 s] router d08 t1 prompt  10,089 cached   0.0% TTFT 623.9 ms
+[    19 s] router d08 t2 prompt  10,194 cached  99.2% TTFT 84.2 ms
+[    19 s] router d09 t1 prompt  10,089 cached   0.0% TTFT 610.9 ms
+[    21 s] router d09 t2 prompt  10,194 cached  99.2% TTFT 87.6 ms
+== 2026-12-13-llmd-router-d10-k2-m10-r2: 20.6 s, load 0.46 x C1, hits on repeat turns 0.992, errors 0
+   p50@TTFT repeat turns = 83.8 ms, first turns = 614.9 ms
+   vllm-78ddfbd64d-52z8z: requests 10, queried 101,415, hit 50,560 tokens (0.4985), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 10, queried 101,415, hit 50,560 tokens (0.4985), preemptions 0
+[2026-12-13T14:51:58Z] M=10 repeat 3 path router
+[     1 s] router d00 t1 prompt  10,089 cached   0.0% TTFT 621.8 ms
+[     3 s] router d00 t2 prompt  10,194 cached  99.2% TTFT 76.2 ms
+[     3 s] router d01 t1 prompt  10,089 cached   0.0% TTFT 612.2 ms
+[     5 s] router d01 t2 prompt  10,194 cached  99.2% TTFT 88.5 ms
+[     5 s] router d02 t1 prompt  10,089 cached   0.0% TTFT 618.1 ms
+[     7 s] router d02 t2 prompt  10,194 cached  99.2% TTFT 84.7 ms
+[     7 s] router d03 t1 prompt  10,089 cached   0.0% TTFT 615.4 ms
+[     9 s] router d03 t2 prompt  10,194 cached  99.2% TTFT 81.9 ms
+[     9 s] router d04 t1 prompt  10,089 cached   0.0% TTFT 613.7 ms
+[    11 s] router d04 t2 prompt  10,194 cached  99.2% TTFT 84.0 ms
+[    11 s] router d05 t1 prompt  10,089 cached   0.0% TTFT 620.1 ms
+[    13 s] router d05 t2 prompt  10,194 cached  99.2% TTFT 83.5 ms
+[    13 s] router d06 t1 prompt  10,089 cached   0.0% TTFT 610.1 ms
+[    15 s] router d06 t2 prompt  10,194 cached  99.2% TTFT 84.6 ms
+[    15 s] router d07 t1 prompt  10,089 cached   0.0% TTFT 618.1 ms
+[    17 s] router d07 t2 prompt  10,194 cached  99.2% TTFT 79.3 ms
+[    17 s] router d08 t1 prompt  10,089 cached   0.0% TTFT 622.5 ms
+[    19 s] router d08 t2 prompt  10,194 cached  99.2% TTFT 86.1 ms
+[    19 s] router d09 t1 prompt  10,089 cached   0.0% TTFT 616.4 ms
+[    21 s] router d09 t2 prompt  10,194 cached  99.2% TTFT 84.4 ms
+== 2026-12-13-llmd-router-d10-k2-m10-r3: 20.6 s, load 0.46 x C1, hits on repeat turns 0.992, errors 0
+   p50@TTFT repeat turns = 84.2 ms, first turns = 617.2 ms
+   vllm-78ddfbd64d-52z8z: requests 10, queried 101,415, hit 50,560 tokens (0.4985), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 10, queried 101,415, hit 50,560 tokens (0.4985), preemptions 0
+[2026-12-13T14:52:20Z] M=10 repeat 3 path bypass
+[     1 s] bypass d00 t1 prompt  10,090 cached   0.0% TTFT 620.9 ms
+[     3 s] bypass d01 t1 prompt  10,090 cached   0.0% TTFT 638.3 ms
+[     3 s] bypass d00 t2 prompt  10,195 cached  99.2% TTFT 592.3 ms
+[     5 s] bypass d02 t1 prompt  10,090 cached   0.0% TTFT 618.6 ms
+[     5 s] bypass d01 t2 prompt  10,195 cached  99.2% TTFT 498.5 ms
+[     7 s] bypass d03 t1 prompt  10,090 cached   0.0% TTFT 612.4 ms
+[     7 s] bypass d02 t2 prompt  10,195 cached  99.2% TTFT 502.4 ms
+[     9 s] bypass d03 t2 prompt  10,195 cached  99.2% TTFT 82.8 ms
+[     9 s] bypass d04 t1 prompt  10,090 cached   0.0% TTFT 626.0 ms
+[    12 s] bypass d05 t1 prompt  10,090 cached   0.0% TTFT 611.6 ms
+[    12 s] bypass d04 t2 prompt  10,195 cached   0.0% TTFT 1144.4 ms
+[    13 s] bypass d06 t1 prompt  10,090 cached   0.0% TTFT 612.1 ms
+[    14 s] bypass d05 t2 prompt  10,195 cached   0.0% TTFT 619.0 ms
+[    15 s] bypass d07 t1 prompt  10,090 cached   0.0% TTFT 609.7 ms
+[    15 s] bypass d06 t2 prompt  10,195 cached   0.0% TTFT 616.8 ms
+[    17 s] bypass d08 t1 prompt  10,090 cached   0.0% TTFT 606.7 ms
+[    17 s] bypass d07 t2 prompt  10,195 cached  99.2% TTFT 578.9 ms
+[    19 s] bypass d09 t1 prompt  10,090 cached   0.0% TTFT 610.1 ms
+[    19 s] bypass d08 t2 prompt  10,195 cached  99.2% TTFT 518.3 ms
+[    21 s] bypass d09 t2 prompt  10,195 cached   0.0% TTFT 628.7 ms
+== 2026-12-13-llmd-bypass-d10-k2-m10-r3: 21.2 s, load 0.46 x C1, hits on repeat turns 0.5951, errors 0
+   p50@TTFT repeat turns = 585.6 ms, first turns = 612.2 ms
+   vllm-78ddfbd64d-52z8z: requests 16, queried 162,175, hit 60,672 tokens (0.3741), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 4, queried 40,675, hit 0 tokens (0.0), preemptions 0
+[2026-12-13T14:52:41Z] M=10 repeat 4 path bypass
+[     1 s] bypass d00 t1 prompt  10,090 cached   0.0% TTFT 604.9 ms
+[     3 s] bypass d01 t1 prompt  10,090 cached   0.0% TTFT 597.3 ms
+[     3 s] bypass d00 t2 prompt  10,195 cached  99.2% TTFT 584.9 ms
+[     5 s] bypass d02 t1 prompt  10,090 cached   0.0% TTFT 610.0 ms
+[     5 s] bypass d01 t2 prompt  10,195 cached  99.2% TTFT 519.3 ms
+[     7 s] bypass d03 t1 prompt  10,090 cached   0.0% TTFT 616.2 ms
+[     7 s] bypass d02 t2 prompt  10,195 cached  99.2% TTFT 522.6 ms
+[     9 s] bypass d04 t1 prompt  10,090 cached   0.0% TTFT 614.0 ms
+[     9 s] bypass d03 t2 prompt  10,195 cached  99.2% TTFT 506.1 ms
+[    11 s] bypass d04 t2 prompt  10,195 cached  99.2% TTFT 73.5 ms
+[    11 s] bypass d05 t1 prompt  10,090 cached   0.0% TTFT 626.2 ms
+[    13 s] bypass d06 t1 prompt  10,090 cached   0.0% TTFT 605.2 ms
+[    13 s] bypass d05 t2 prompt  10,195 cached   0.0% TTFT 630.9 ms
+[    16 s] bypass d07 t1 prompt  10,090 cached   0.0% TTFT 923.8 ms
+[    16 s] bypass d06 t2 prompt  10,195 cached   0.0% TTFT 1154.4 ms
+[    18 s] bypass d08 t1 prompt  10,090 cached   0.0% TTFT 617.1 ms
+[    18 s] bypass d07 t2 prompt  10,195 cached   0.0% TTFT 637.3 ms
+[    19 s] bypass d09 t1 prompt  10,090 cached   0.0% TTFT 611.4 ms
+[    19 s] bypass d08 t2 prompt  10,195 cached  99.2% TTFT 84.9 ms
+[    21 s] bypass d09 t2 prompt  10,195 cached  99.2% TTFT 76.0 ms
+== 2026-12-13-llmd-bypass-d10-k2-m10-r4: 20.6 s, load 0.46 x C1, hits on repeat turns 0.6943, errors 0
+   p50@TTFT repeat turns = 521.0 ms, first turns = 612.7 ms
+   vllm-78ddfbd64d-52z8z: requests 15, queried 152,190, hit 60,672 tokens (0.3987), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 5, queried 50,660, hit 10,112 tokens (0.1996), preemptions 0
+[2026-12-13T14:53:02Z] M=10 repeat 4 path router
+[     1 s] router d00 t1 prompt  10,089 cached   0.0% TTFT 623.6 ms
+[     3 s] router d00 t2 prompt  10,194 cached  99.2% TTFT 83.2 ms
+[     3 s] router d01 t1 prompt  10,089 cached   0.0% TTFT 614.2 ms
+[     5 s] router d01 t2 prompt  10,194 cached  99.2% TTFT 85.8 ms
+[     5 s] router d02 t1 prompt  10,089 cached   0.0% TTFT 620.0 ms
+[     7 s] router d02 t2 prompt  10,194 cached  99.2% TTFT 81.8 ms
+[     7 s] router d03 t1 prompt  10,089 cached   0.0% TTFT 613.7 ms
+[     9 s] router d03 t2 prompt  10,194 cached  99.2% TTFT 85.7 ms
+[     9 s] router d04 t1 prompt  10,089 cached   0.0% TTFT 624.0 ms
+[    11 s] router d04 t2 prompt  10,194 cached  99.2% TTFT 55.5 ms
+[    11 s] router d05 t1 prompt  10,089 cached   0.0% TTFT 612.0 ms
+[    13 s] router d05 t2 prompt  10,194 cached  99.2% TTFT 79.9 ms
+[    13 s] router d06 t1 prompt  10,089 cached   0.0% TTFT 624.4 ms
+[    15 s] router d06 t2 prompt  10,194 cached  99.2% TTFT 75.9 ms
+[    15 s] router d07 t1 prompt  10,090 cached   0.0% TTFT 611.9 ms
+[    17 s] router d07 t2 prompt  10,195 cached  99.2% TTFT 82.5 ms
+[    17 s] router d08 t1 prompt  10,089 cached   0.0% TTFT 619.1 ms
+[    19 s] router d08 t2 prompt  10,194 cached  99.2% TTFT 81.9 ms
+[    19 s] router d09 t1 prompt  10,089 cached   0.0% TTFT 612.8 ms
+[    21 s] router d09 t2 prompt  10,194 cached  99.2% TTFT 89.1 ms
+== 2026-12-13-llmd-router-d10-k2-m10-r4: 20.6 s, load 0.46 x C1, hits on repeat turns 0.9919, errors 0
+   p50@TTFT repeat turns = 82.2 ms, first turns = 616.7 ms
+   vllm-78ddfbd64d-52z8z: requests 10, queried 101,415, hit 50,560 tokens (0.4985), preemptions 0
+   vllm-78ddfbd64d-d74cs: requests 10, queried 101,417, hit 50,560 tokens (0.4985), preemptions 0
+== series k2 done 2026-12-13T14:53:24Z: 0 failed point(s)

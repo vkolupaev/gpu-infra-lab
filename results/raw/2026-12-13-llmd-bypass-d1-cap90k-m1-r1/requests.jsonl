@@ -1,0 +1,6 @@
+{"path": "bypass", "dialog": 0, "turn": 1, "t_start_utc": "2026-12-13T15:53:57.912Z", "ttft_ms": 16405.6, "e2el_ms": 20871.8, "prompt_tokens": 90191, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 2, "t_start_utc": "2026-12-13T15:54:59.569Z", "ttft_ms": 16129.7, "e2el_ms": 20648.4, "prompt_tokens": 90514, "cached_tokens": 0, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 3, "t_start_utc": "2026-12-13T15:55:54.090Z", "ttft_ms": 367.3, "e2el_ms": 4895.1, "prompt_tokens": 90837, "cached_tokens": 90624, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 4, "t_start_utc": "2026-12-13T15:56:42.349Z", "ttft_ms": 367.9, "e2el_ms": 4906.4, "prompt_tokens": 91160, "cached_tokens": 90944, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 5, "t_start_utc": "2026-12-13T15:57:18.575Z", "ttft_ms": 388.6, "e2el_ms": 4969.5, "prompt_tokens": 91483, "cached_tokens": 91264, "completion_tokens": 150}
+{"path": "bypass", "dialog": 0, "turn": 6, "t_start_utc": "2026-12-13T15:58:07.780Z", "ttft_ms": 359.0, "e2el_ms": 4921.9, "prompt_tokens": 91806, "cached_tokens": 91584, "completion_tokens": 150}
