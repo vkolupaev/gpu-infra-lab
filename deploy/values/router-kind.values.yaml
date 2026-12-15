@@ -10,7 +10,7 @@ router:
       limits:
         memory: 2Gi
     # Same plugins as the Optimized Baseline guide; only peakPrefillThroughput changes:
-    # the simulator prefills 1 / 50 us = 20000 tokens/s (its configured latency model).
+    # the simulator prefills 1 / 104 us = about 9600 tokens/s (its configured latency model).
     pluginsConfigFile: "optimized-baseline-plugins.yaml"
     pluginsCustomConfig:
       optimized-baseline-plugins.yaml: |
@@ -21,7 +21,7 @@ router:
         - type: inflight-load-producer
         - type: prefix-cache-affinity-filter
           parameters:
-            peakPrefillThroughput: 20000
+            peakPrefillThroughput: 9600
         - type: token-load-scorer
         schedulingProfiles:
         - name: default

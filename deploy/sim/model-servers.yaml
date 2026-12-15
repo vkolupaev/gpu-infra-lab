@@ -3,9 +3,10 @@
 # app: llmd-model is the selector of the bypass Service: both paths see the same pods. The vLLM
 # replicas on the GPU VM (deploy/gpu/model-servers.yaml) carry the same labels.
 #
-# Scaled-down capacity for a laptop: 2048 KV blocks x 16 tokens = 32768 tokens per replica
-# (C1). Latency model (assumed, not measured): prefill 10 ms + 50 us per uncached token
-# (about 20k tokens/s), 10 ms per output token.
+# Set to the GPU setup (2x L40S, measured 2026-12-13): 13856 KV blocks x 16 tokens = 221,696
+# tokens per replica (C1), and prefill 10 ms + 104 us per uncached token, so a 40K-word document
+# takes about 4.3 s as measured. The model is linear; real prefill grows faster with length
+# (60K: 8.1 s, 90K: 16.3 s), so only 40K is comparable. 10 ms per output token is assumed.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,15 +30,15 @@ spec:
           args:
             - --model=Qwen/Qwen3-4B-Instruct-2507
             - --port=8000
-            - --max-model-len=32768
+            - --max-model-len=139264
             - --max-num-seqs=64
             - --enable-kvcache
-            - --kv-cache-size=2048
+            - --kv-cache-size=13856
             - --block-size=16
             - --render-url=http://render:8082
             - --latency-calculator=per-token
             - --prefill-overhead=10ms
-            - --prefill-time-per-token=50us
+            - --prefill-time-per-token=104us
             - --inter-token-latency=10ms
             - --v=2
           env:
