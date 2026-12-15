@@ -1,6 +1,11 @@
 # Tokenizer service for the simulators: vLLM's render server (CPU image, no model weights).
 # The simulator needs real token IDs to hash KV blocks; one shared Service instead of a
 # sidecar per replica saves CPU and memory on a laptop.
+#
+# No network at start: the config and tokenizer files are on the kind node
+# (scripts/llmd-up-kind.sh puts them there). The model name is a path relative to workingDir,
+# so vLLM reads the files and still serves the same name. Downloading them at every start
+# kept the pod in CrashLoopBackOff when the Hub was out of reach (2026-12-15).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -24,6 +29,10 @@ spec:
           image: docker.io/vllm/vllm-openai-cpu:v0.34.0@sha256:1640fdc27ae499572f611ffd4dc55e0b07ce97608f33566d5834c98671b115d4
           command: ["vllm"]
           args: ["launch", "render", "Qwen/Qwen3-4B-Instruct-2507", "--port=8082"]
+          workingDir: /models
+          env:
+            - name: HF_HUB_OFFLINE
+              value: "1"
           ports:
             - name: http
               containerPort: 8082
@@ -44,6 +53,15 @@ spec:
               memory: 2Gi
             limits:
               memory: 6Gi
+          volumeMounts:
+            - name: tokenizer
+              mountPath: /models/Qwen/Qwen3-4B-Instruct-2507
+              readOnly: true
+      volumes:
+        - name: tokenizer
+          hostPath:
+            path: /var/lib/llmd-lab/tokenizer
+            type: Directory
 ---
 apiVersion: v1
 kind: Service
