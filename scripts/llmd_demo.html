@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>llm-d prefix routing: live</title>
+<style>
+  /* Every size is in rem; the root size follows the window, so a projector and a 4K screen show the same page. */
+  html { font-size: min(1.0417vw, 1.8518vh); }
+  :root { --a: #0F6E56; --b: #B5532B; --text: #222; --grey: #666; --line: #ccc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 1rem 1.6rem; font-family: "DejaVu Sans", Verdana, sans-serif; color: var(--text); background: #fff;
+         min-height: 100vh; display: flex; flex-direction: column; gap: 0.7rem; }
+  header { display: flex; align-items: center; gap: 1rem; }
+  h1 { font-size: 1.4rem; margin: 0; flex: 1; }
+  .badge { border: 0.1rem solid var(--text); border-radius: 0.4rem; padding: 0.4rem 0.8rem; font-size: 1rem; font-weight: bold; white-space: nowrap; }
+  button { font: bold 1rem "DejaVu Sans", Verdana, sans-serif; padding: 0.5rem 1.4rem; border: 0; border-radius: 0.4rem; background: var(--text); color: #fff; cursor: pointer; }
+  select { font: 1rem "DejaVu Sans", Verdana, sans-serif; padding: 0.45rem 0.6rem; border: 0.1rem solid var(--line); border-radius: 0.4rem; background: #fff; }
+  button:disabled { background: #aaa; cursor: default; }
+  #choices { display: flex; align-items: center; gap: 0.7rem; }
+  #sub { color: var(--grey); font-size: 0.9rem; }
+  #error { color: #B03A2E; font-size: 1rem; font-weight: bold; }
+  #error:empty { display: none; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; flex: 1; }
+  section { border: 0.15rem solid var(--c); border-radius: 0.7rem; padding: 0.8rem 1rem; display: flex; flex-direction: column; }
+  section h2 { margin: 0; font-size: 1.25rem; color: var(--c); }
+  section p { margin: 0.2rem 0 0.6rem; font-size: 0.85rem; color: var(--grey); }
+  .rows { flex: 1; display: flex; flex-direction: column; }
+  .row { flex: 1; display: grid; grid-template-columns: 4rem 7.5rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 0.7rem; border-top: 0.05rem solid #e5e5e5; font-size: 1.05rem; }
+  .chip { border: 0.1rem solid var(--line); border-radius: 0.4rem; padding: 0.3rem 0; text-align: center; }
+  .chip.away { border-color: #B03A2E; color: #B03A2E; font-weight: bold; }
+  .chip:empty { visibility: hidden; }
+  .track { position: relative; height: 2.2rem; background: #f3f3f3; border-radius: 0.2rem; overflow: hidden; }
+  .many .track { height: 1.3rem; } .many .ttft { font-size: 1.4rem; } .many .row { font-size: 0.95rem; } .many .chip { padding: 0.1rem 0; }
+  .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #bbb; }
+  .hit .fill { background: #7CC9AC; } .miss .fill { background: #E39A86; }
+  .slo { position: absolute; top: 0; bottom: 0; width: 0; border-left: 0.15rem solid #4B3F9E; }
+  .slo + .slo { border-left-style: dashed; }
+  .detail { font-size: 0.8rem; color: var(--grey); height: 1.1rem; margin-top: 0.15rem; white-space: nowrap; }
+  #generator { font-size: 0.95rem; }
+  #generator b { font-variant-numeric: tabular-nums; }
+  .memory { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; margin-top: 0.4rem; white-space: nowrap; }
+  .cell { flex: 1; height: 1.5rem; background: #f3f3f3; border: 0.08rem solid var(--line); border-radius: 0.2rem; overflow: hidden; }
+  .cell div { height: 100%; width: 0; background: #7FB0E6; }
+  .stats { display: grid; white-space: nowrap; grid-template-columns: 1fr 1fr; gap: 0.1rem 1.6rem; font-size: 0.95rem; padding-top: 0.2rem; }
+  .stats div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; }
+  .stats b { font-size: 1.1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ttft.late { color: #B03A2E; }
+  .ttft { font-size: 1.8rem; font-weight: bold; text-align: right; font-variant-numeric: tabular-nums; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 0.15rem solid var(--c); margin-top: 0.3rem; padding-top: 0.4rem; font-size: 1.1rem; }
+  .total b { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+  footer { display: flex; justify-content: space-between; gap: 1.2rem; color: var(--grey); font-size: 0.75rem; }
+</style>
+<header><h1 id="title"></h1><div class="badge" id="hardware"></div><button id="start"></button></header>
+<div id="choices"><select id="words"></select><select id="turns"></select><select id="replicas"></select><span id="sub"></span></div>
+<div id="generator"></div>
+<div id="error"></div>
+<main>
+  <section id="router" style="--c: var(--a)"><h2></h2><p></p><div class="rows"></div><div class="total"><span></span><b></b></div></section>
+  <section id="bypass" style="--c: var(--b)"><h2></h2><p></p><div class="rows"></div><div class="total"><span></span><b></b></div></section>
+</main>
+<footer><span id="note"></span><span>github.com/vkolupaev/gpu-infra-lab · CC BY-NC-ND 4.0</span></footer>
+<script>
+const L = {
+  title: "One conversation, two paths: who waits for the first word",
+  sub: "{model} · a long document, then short questions · both paths in turn, one request at a time",
+  router_name: "llm-d router", router_note: "sends a turn to the replica that holds the history",
+  bypass_name: "Plain Service", bypass_note: "sends a turn to a random replica",
+  turn: "Turn {n}", replica: "replica {n}", start: "Start", running: "Running…", recorded: "RECORDED", s: "s", ms: "ms",
+  cached: "{n} tokens, {p}% from cache", words: "document: ~{n} tokens", turns: "turns: {n}", replicas: "replicas: {n}", scaling: "changing the number of replicas…",
+  moved: ": the history is on replica {n}", evicted: ": the history was evicted", reread: "Read again by the cards", tokens: "{n} tokens", gpu: "Extra GPU time", late: "Over the {slo} s SLO", of: "{n} of {m}",
+  memory: "Fleet memory", used: "{n} tokens", fit: "Such conversations the whole fleet can keep",
+  detail: "tokenizer: {tok}", generator: "Request generator, whole run: building requests <b>{build}</b> · waiting for full answers <b>{wait}</b> · fixed pauses between turns <b>{pause}</b>",
+  prefill: "prefill: the model reads the request…", decode: "decode: the model writes the answer…", total: "Waiting on repeat turns, total",
+  note: "Bar: time to first token (TTFT). Violet lines: SLO of {slo} s (MLPerf references). Memory and conversations: calculated from tokens and the KV capacity. Turn 1 is a full prefill on both paths and is not in the totals.",
+};
+const $ = (id) => document.getElementById(id);
+const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+const num = (n) => Math.round(n).toLocaleString("en").replace(/,/g, "\u00a0");
+const sec = (ms) => `${(ms / 1000).toFixed(2)} ${L.s}`;
+let cfg = {}, rows = {}, gen = {}, live = null, scale = 1000;
+
+function build() {
+  document.title = $("title").textContent = L.title;
+  $("hardware").textContent = (cfg.recorded ? L.recorded + " · " : "") + cfg.hardware;
+  $("sub").textContent = fmt(L.sub, { model: cfg.model });
+  $("note").textContent = fmt(L.note, { slo: cfg.slo_ms.map((v) => v / 1000).join(" / ") });
+  $("error").textContent = "";
+  for (const [id, n] of [["words", cfg.start_words], ["turns", cfg.turns], ["replicas", cfg.replicas]]) $(id).value = n;
+  document.querySelector("main").classList.toggle("many", cfg.turns > 7);
+  rows = { router: [], bypass: [] }; live = null; scale = Math.max(...cfg.slo_ms) * 1.05;
+  gen = { build: 0, wait: 0, pauses: 0, each: 0 }; showGenerator();
+  for (const path of ["router", "bypass"]) {
+    const box = $(path), list = box.querySelector(".rows");
+    box.querySelector("h2").textContent = L[path + "_name"];
+    box.querySelector("p").textContent = L[path + "_note"];
+    box.querySelector(".total span").textContent = L.total;
+    box.querySelector(".total b").textContent = "—";
+    box.querySelector(".stats")?.remove();
+    const stats = document.createElement("div");
+    stats.className = "stats";
+    const items = [...cfg.slo_ms.map((v, i) => [`late${i}`, fmt(L.late, { slo: v / 1000 })]), ["reread", L.reread], ["gpu", L.gpu]];
+    for (const [key, name] of items) {
+      const item = document.createElement("div");
+      item.innerHTML = `<span></span><b class="${key}">—</b>`;
+      item.firstChild.textContent = name;
+      stats.append(item);
+    }
+    box.append(stats);
+    box.querySelectorAll(".memory").forEach((m) => m.remove());
+    const memory = document.createElement("div"), fit = document.createElement("div");
+    memory.className = fit.className = "memory";
+    memory.innerHTML = `<span></span>${'<div class="cell"><div></div></div>'.repeat(cfg.replicas)}<b></b>`;
+    memory.firstChild.textContent = L.memory;
+    fit.innerHTML = '<span style="flex:1"></span><b class="fit" style="font-size:1.5rem">—</b>';
+    fit.firstChild.textContent = L.fit;
+    box.append(memory, fit);
+    list.replaceChildren();
+    for (let n = 1; n <= cfg.turns; n++) {
+      const el = document.createElement("div");
+      el.className = "row";
+      el.innerHTML = '<div class="turn"></div><div class="chip"></div><div><div class="track"><div class="fill"></div>' +
+        '<div class="slo"></div>'.repeat(cfg.slo_ms.length) + '</div><div class="detail"></div></div><div class="ttft"></div>';
+      el.querySelector(".turn").textContent = fmt(L.turn, { n });
+      list.append(el);
+      rows[path].push({ el, ms: null, replica: null });
+    }
+  }
+}
+
+function draw() {
+  for (const track of document.querySelectorAll(".track"))
+    track.querySelectorAll(".slo").forEach((line, i) => { line.style.left = `${(cfg.slo_ms[i] / scale) * 100}%`; });
+  for (const path of ["router", "bypass"]) for (const r of rows[path]) {
+    if (r.ms === null) continue;
+    const width = Math.max(0.6, (r.ms / scale) * 100);
+    r.el.querySelector(".fill").style.width = `${width}%`;
+    r.el.querySelector(".ttft").textContent = sec(r.ms);
+    r.el.querySelector(".ttft").classList.toggle("late", r.ms > cfg.slo_ms[0]);
+  }
+}
+
+function setMs(r, ms) { r.ms = ms; scale = Math.max(scale, ms * 1.05); }
+
+function tick() {
+  if (live) { setMs(live.r, performance.now() - live.t0); draw(); }
+  requestAnimationFrame(tick);
+}
+
+function totals(path) {
+  const all = rows[path].filter((r) => r.final), done = rows[path].slice(1).filter((r) => r.final);
+  const missed = done.filter((r) => r.miss);
+  const q = (s) => $(path).querySelector(s), held = new Map(all.map((r) => [r.replica, r.tokens]));
+  cfg.slo_ms.forEach((v, i) => { q(`.late${i}`).textContent = fmt(L.of, { n: done.filter((r) => r.ms > v).length, m: done.length }); });
+  q(".reread").textContent = fmt(L.tokens, { n: num(missed.reduce((a, r) => a + r.lost, 0)) });
+  q(".gpu").textContent = sec(missed.reduce((a, r) => a + r.ms, 0));
+  // Memory: the last prompt each replica served on this path, against the KV capacity of a replica.
+  $(path).querySelectorAll(".cell div").forEach((c, i) => { c.style.width = `${Math.min(100, ((held.get(i + 1) ?? 0) / cfg.c1) * 100)}%`; });
+  q(".memory b").textContent = fmt(L.used, { n: num([...held.values()].reduce((a, n) => a + n, 0)) });
+  // Whole conversations: distinct ones per replica on the router; on the Service every replica ends up with a copy of each.
+  const each = Math.floor(cfg.c1 / Math.max(...held.values()));
+  q(".fit").textContent = path === "router" ? each * cfg.replicas : each;
+  if (done.length) $(path).querySelector(".total b").textContent = sec(done.reduce((a, r) => a + r.ms, 0));
+}
+
+function showGenerator() {
+  const ms = (v) => (v < 1000 ? `${Math.round(v)} ${L.ms}` : sec(v));
+  $("generator").innerHTML = fmt(L.generator, { build: ms(gen.build), wait: sec(gen.wait), pause: gen.pauses ? `${gen.pauses} × ${gen.each} ${L.s}` : "—" });
+}
+
+function lock(yes) { for (const id of ["start", "words", "turns", "replicas"]) $(id).disabled = yes; }
+
+function on(e) {
+  if (e.kind === "scaling") { $("sub").textContent = L.scaling; return; }
+  if (e.kind === "pause") { gen.pauses++; gen.each = e.seconds; showGenerator(); return; }
+  if (e.kind === "reset") { build(); return; }
+  if (e.kind === "start") { cfg = { ...cfg, ...e }; build(); lock(true); $("start").textContent = L.running; return; }
+  if (e.kind === "end" || e.kind === "error") {
+    live = null; lock(false); $("sub").textContent = fmt(L.sub, { model: cfg.model }); $("start").textContent = L.start;
+    if (e.kind === "error") $("error").textContent = e.text;
+    return;
+  }
+  const list = rows[e.path], r = list[e.turn - 1];
+  if (e.kind === "sent") { $("sub").textContent = fmt(L.sub, { model: cfg.model }); gen.build += e.build_ms; showGenerator(); live = { r, t0: performance.now() }; r.el.querySelector(".detail").textContent = L.prefill; }
+  if (e.kind === "first") { live = null; setMs(r, e.ttft_ms); r.el.querySelector(".detail").textContent = L.decode; }
+  if (e.kind === "done") {
+    live = null; setMs(r, e.ttft_ms); r.final = true; r.replica = e.replica; r.tokens = e.prompt_tokens;
+    gen.wait += e.e2el_ms; showGenerator();
+
+    const share = e.prompt_tokens ? e.cached_tokens / e.prompt_tokens : 0;
+    r.miss = share < 0.5; r.lost = e.prompt_tokens - e.cached_tokens;
+    r.el.classList.add(share >= 0.5 ? "hit" : "miss");
+    const chip = r.el.querySelector(".chip"), prev = e.turn > 1 ? list[e.turn - 2].replica : null;
+    // A miss on a repeat turn: the replica had served this conversation and dropped it, or never had it.
+    const been = list.slice(0, e.turn - 1).some((o) => o.replica === e.replica);
+    const why = r.miss && prev && e.replica ? (been ? L.evicted : fmt(L.moved, { n: prev })) : "";
+    r.el.querySelector(".detail").textContent = fmt(L.cached, { n: (e.prompt_tokens / 1000).toFixed(1) + "K", p: Math.round(share * 100) }) +
+      (why || (e.tokenize_ms ? ` · ${fmt(L.detail, { tok: `${Math.round(e.tokenize_ms)} ${L.ms}` })}` : ""));
+    chip.textContent = e.replica ? fmt(L.replica, { n: e.replica }) : "?";
+    if (why) chip.classList.add("away");
+    totals(e.path);
+  }
+  draw();
+}
+
+fetch("/config").then((r) => r.json()).then((c) => {
+  Object.assign(L, c.labels); cfg = c;
+  const offer = (id, all) => [...new Set(all)].sort((a, b) => a - b).forEach((n) => $(id).add(new Option(fmt(L[id], { n: num(n) }), n)));
+  offer("words", cfg.lengths); offer("turns", cfg.turn_choices); offer("replicas", [...cfg.replica_choices, cfg.replicas]);
+  build();
+  $("start").textContent = L.start;
+  $("start").onclick = () => {
+    const ask = new URLSearchParams({ words: $("words").value, turns: $("turns").value });
+    if (cfg.replica_choices.includes(Number($("replicas").value))) ask.set("replicas", $("replicas").value);
+    fetch(`/start?${ask}`, { method: "POST" });
+  };
+  new EventSource("/events").onmessage = (m) => on(JSON.parse(m.data));
+  tick();
+});
+</script>
+</html>

@@ -36,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -119,8 +120,16 @@ class Dialog:
 # --- 3. Client ----------------------------------------------------------------------------
 
 
-def chat(addr: str, messages: list[dict[str, str]], answer_tokens: int, timeout: float) -> dict:
+def chat(
+    addr: str,
+    messages: list[dict[str, str]],
+    answer_tokens: int,
+    timeout: float,
+    on_first: Callable[[float], None] | None = None,
+) -> dict:
     """One streamed chat completion over a new TCP connection.
+
+    on_first, if given, is called once with the TTFT in seconds (the live demo stops its timer).
 
     TTFT: request sent -> first chunk with answer text. E2EL: request sent -> end of stream.
     Tokens: usage of the last chunk; cached_tokens needs vLLM --enable-prompt-tokens-details.
@@ -160,6 +169,8 @@ def chat(addr: str, messages: list[dict[str, str]], answer_tokens: int, timeout:
                 if text:
                     if ttft is None:
                         ttft = time.perf_counter() - t0
+                        if on_first:
+                            on_first(ttft)
                     parts.append(text)
             usage = event.get("usage") or usage
         e2el = time.perf_counter() - t0

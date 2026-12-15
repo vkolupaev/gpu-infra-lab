@@ -34,7 +34,8 @@ The script creates the cluster `llmd-lab`, installs the Gateway API Inference Ex
 CRDs (v1.6.2), the simulators, the bypass Service and the router (chart
 `llm-d-router-standalone` v1.1.0 with the Optimized Baseline values of llm-d v1.1.0), and
 prints the bring-up time. The simulators start after the tokenizer service is ready:
-they tokenize a warm-up dataset through it at start and exit if it is down.
+they tokenize a warm-up dataset through it at start and exit if it is down. The tokenizer
+service reads its files from the kind node, where the script puts them, and needs no network.
 
 Smoke test, from a pod inside the cluster (path A, then path B):
 
@@ -44,6 +45,27 @@ kubectl -n llm-d-lab run curl --rm -i --restart=Never --image=curlimages/curl:8.
     curl -sS "$u" -H "Content-Type: application/json" \
       -d "{\"model\":\"Qwen/Qwen3-4B-Instruct-2507\",\"prompt\":\"hi\",\"max_tokens\":8}"; echo; done'
 ```
+
+### Live view
+
+`scripts/llmd_demo.py` serves one page that runs a conversation over both paths, one request at a
+time, and shows TTFT, the cached share and the serving replica of every turn. The host has no route
+to the addresses inside kind, so add one first (lost on reboot):
+
+```bash
+NODE=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' llmd-lab-control-plane)
+sudo ip route replace 10.96.0.0/16 via "$NODE"
+sudo ip route replace 10.244.0.0/16 via "$NODE"
+python3 scripts/llmd_demo.py --hardware SIMULATOR --replicas 2,4,8   # http://127.0.0.1:8090
+```
+
+The page offers document lengths, numbers of turns and, with `--replicas`, fleet sizes: it then scales
+the simulator (`deployment/sim`) itself. Leave `--replicas` out on the GPU VM.
+The simulator is set to the L40S measurement at 40K words (`sim/model-servers.yaml`); at 60K and 90K
+its seconds are too low (linear prefill). On the GPU VM no route is needed: run it there and open the page
+through `ssh -L 8090:127.0.0.1:8090 <vm>`. The terminal prints one line per turn.
+`scripts/llmd-demo-panes.sh [kube context]` opens four titled tmux panes of evidence that the page does
+not feed. A plain Service keeps no log: its choices show only in the replicas' own cache counters.
 
 Remove: `kind delete cluster --name llmd-lab`.
 
