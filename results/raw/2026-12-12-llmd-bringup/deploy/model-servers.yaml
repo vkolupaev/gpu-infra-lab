@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  labels:
+    app: llmd-model
+spec:
+  replicas: 2
+  progressDeadlineSeconds: 1800
+  selector:
+    matchLabels:
+      app: llmd-model
+  template:
+    metadata:
+      labels:
+        app: llmd-model
+        llm-d.ai/guide: optimized-baseline
+    spec:
+      runtimeClassName: nvidia
+      containers:
+        - name: vllm
+          image: docker.io/vllm/vllm-openai:v0.34.0@sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1
+          command: ["vllm", "serve"]
+          args:
+            - Qwen/Qwen3-4B-Instruct-2507
+            - --revision=cdbee75f17c01a7cc42f958dc650907174af0554
+            - --tokenizer-revision=cdbee75f17c01a7cc42f958dc650907174af0554
+            - --port=8000
+            - --max-model-len=139264
+            - --max-num-batched-tokens=8192
+            - --enable-prefix-caching
+            - --gpu-memory-utilization=0.9
+          env:
+            - name: HF_HOME
+              value: /hf-cache
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "8"
+              memory: 32Gi
+              nvidia.com/gpu: 1
+            limits:
+              memory: 64Gi
+              nvidia.com/gpu: 1
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /hf-cache
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: hf-cache
+          hostPath:
+            path: /var/lib/hf-cache
+            type: DirectoryOrCreate
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 8Gi

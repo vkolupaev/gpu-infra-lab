@@ -1,0 +1,34 @@
+Auto-discovered VLLM_ENDPOINT=http://10.43.142.82:80 (via EPP service)
+
+Calibration inputs:
+  VLLM_ENDPOINT    = http://10.43.142.82:80
+  MODEL_NAME       = Qwen/Qwen3-4B-Instruct-2507
+  CHUNK_SIZE       = 8192
+  T_MAX_SECONDS    = 18
+  NUM_WARMUP       = 5
+  NUM_MEASUREMENTS = 20
+
+Running calibration Job...
+configmap/calibrate-script created
+job.batch/calibrate-peak-throughput created
+Waiting for Job to complete (up to 5 minutes)...
+job.batch/calibrate-peak-throughput condition met
+
+========================================================================
+  Calibration complete.
+
+  Measured peakPrefillThroughput = 18247 tokens/sec
+
+  Next steps:
+    1. Set this value on the prefix-cache-affinity-filter plugin in your
+       guide's router values file:
+
+         - type: prefix-cache-affinity-filter
+           parameters:
+             peakPrefillThroughput: 18247
+
+    2. Re-apply the router release (helm upgrade ... -f <your-guide>.values.yaml)
+       and restart the EPP:
+
+         kubectl rollout restart -n llm-d-lab deployment/router-epp
+========================================================================

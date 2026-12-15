@@ -1,0 +1,8 @@
+== router-epp (prompt ~3414 tokens, 10 requests)
+  vllm-5ddb947976-448r2: requests 10, queried 34140, hit 30528 tokens (89.4%)
+  vllm-5ddb947976-4dgsk: requests 0, queried 0, hit 0 tokens (0.0%)
+  fleet hit rate 89.4%
+== bypass (prompt ~3414 tokens, 10 requests)
+  vllm-5ddb947976-448r2: requests 7, queried 23898, hit 20352 tokens (85.2%)
+  vllm-5ddb947976-4dgsk: requests 3, queried 10242, hit 6784 tokens (66.2%)
+  fleet hit rate 79.5%

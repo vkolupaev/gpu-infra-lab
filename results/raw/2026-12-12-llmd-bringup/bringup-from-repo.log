@@ -1,0 +1,68 @@
+3460b8cd79616e878e219b894d0666d96dc98ea2
+[0 s] 1/6 NVIDIA Container Toolkit
+NVIDIA Container Toolkit CLI version 1.20.2
+commit: adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+/usr/bin/nvidia-container-runtime
+[8 s] 2/6 k3s
+[INFO]  Using v1.37.3+k3s1 as release
+[INFO]  Downloading hash https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/sha256sum-amd64.txt
+[INFO]  Downloading binary https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s
+[INFO]  Verifying binary download
+[INFO]  Installing k3s to /usr/local/bin/k3s
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Creating /usr/local/bin/kubectl symlink to k3s
+[INFO]  Creating /usr/local/bin/crictl symlink to k3s
+[INFO]  Skipping /usr/local/bin/ctr symlink to k3s, command exists in PATH at /usr/bin/ctr
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s.service
+[INFO]  systemd: Enabling k3s unit
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s.service → /etc/systemd/system/k3s.service.
+[INFO]  systemd: Starting k3s
+node/ubuntu condition met
+NAME     HANDLER   AGE
+nvidia   nvidia    0s
+[22 s] 3/6 helm
+v4.3.3+gcd79a89
+[22 s] 4/6 NVIDIA device plugin
+node/ubuntu labeled
+Release "nvdp" does not exist. Installing it now.
+NAME: nvdp
+LAST DEPLOYED: Sat Dec 12 09:04:14 2026
+NAMESPACE: nvidia-device-plugin
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+allocatable nvidia.com/gpu: 2
+[62 s] 5/6 CRDs, namespace, model servers, bypass, router
+customresourcedefinition.apiextensions.k8s.io/inferencepools.inference.networking.k8s.io created
+namespace/llm-d-lab created
+deployment.apps/vllm created
+service/bypass created
+Release "router" does not exist. Installing it now.
+Pulled: ghcr.io/llm-d/charts/llm-d-router-standalone:v1.1.0
+Digest: sha256:e9ed08d7d645b4339b2d71b940cfd8515cd8d7db15df34b9f6c77b0717ed80ad
+NAME: router
+LAST DEPLOYED: Sat Dec 12 09:04:55 2026
+NAMESPACE: llm-d-lab
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+[65 s] 6/6 waiting for vLLM (image pull, weights, compile)
+Waiting for deployment "vllm" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "vllm" rollout to finish: 1 of 2 updated replicas are available...
+deployment "vllm" successfully rolled out
+deployment.apps/router-epp condition met
+deployment.apps/vllm condition met
+[364 s] stack up
+NAME                          READY   STATUS    RESTARTS   AGE     IP           NODE     NOMINATED NODE   READINESS GATES
+router-epp-7595d995b9-zp2x8   2/2     Running   0          4m59s   10.42.0.13   ubuntu   <none>           <none>
+vllm-5ddb947976-8bp8x         1/1     Running   0          5m1s    10.42.0.12   ubuntu   <none>           <none>
+vllm-5ddb947976-dlbtb         1/1     Running   0          5m1s    10.42.0.11   ubuntu   <none>           <none>
+NAME                       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                    AGE
+bypass                     ClusterIP   10.43.39.10     <none>        80/TCP                     5m1s
+router-epp                 ClusterIP   10.43.236.148   <none>        9002/TCP,9090/TCP,80/TCP   4m59s
+router-epp-model-servers   ClusterIP   None            <none>        8000/TCP                   4m59s

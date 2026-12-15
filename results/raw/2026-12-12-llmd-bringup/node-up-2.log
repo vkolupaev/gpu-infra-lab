@@ -1,0 +1,40 @@
+[0 s] 1/4 NVIDIA Container Toolkit
+NVIDIA Container Toolkit CLI version 1.20.2
+commit: adbd28c39b60f8eb7e03115b5ac61e58703f0ce7
+/usr/bin/nvidia-container-runtime
+[8 s] 2/4 k3s
+[INFO]  Finding release for channel stable
+[INFO]  Using v1.37.3+k3s1 as release
+[INFO]  Downloading hash https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/sha256sum-amd64.txt
+[INFO]  Skipping binary downloaded, installed k3s matches hash
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Skipping /usr/local/bin/kubectl symlink to k3s, already exists
+[INFO]  Skipping /usr/local/bin/crictl symlink to k3s, already exists
+[INFO]  Skipping /usr/local/bin/ctr symlink to k3s, command exists in PATH at /usr/bin/ctr
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s.service
+[INFO]  systemd: Enabling k3s unit
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s.service → /etc/systemd/system/k3s.service.
+[INFO]  No change detected so skipping service start
+k3s version v1.37.3+k3s1 (77c47460)
+go version go1.26.11
+node/ubuntu condition met
+/var/lib/rancher/k3s/agent/etc/containerd/config.toml
+k3s: nvidia runtime registered
+NAME     HANDLER   AGE
+nvidia   nvidia    2m54s
+[13 s] 3/4 helm
+v4.3.3+gcd79a89
+[14 s] 4/4 NVIDIA device plugin
+Release "nvdp" does not exist. Installing it now.
+NAME: nvdp
+LAST DEPLOYED: Sat Dec 12 08:09:31 2026
+NAMESPACE: nvidia-device-plugin
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+allocatable nvidia.com/gpu: 0
+[330 s] node ready
