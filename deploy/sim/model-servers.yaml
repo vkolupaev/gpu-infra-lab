@@ -7,6 +7,13 @@
 # tokens per replica (C1), and prefill 10 ms + 104 us per uncached token, so a 40K-word document
 # takes about 4.3 s as measured. The model is linear; real prefill grows faster with length
 # (60K: 8.1 s, 90K: 16.3 s), so only 40K is comparable. 10 ms per output token is assumed.
+#
+# --max-num-seqs=1: one request at a time, the others wait. The simulator has no shared compute:
+# with more sequences it would read several documents at once, each at full speed, and answer HTTP
+# 500 when the running requests need more blocks than the cache has (v1.1.0 sources,
+# pkg/simulator/worker.go and pkg/kvcache/block_cache.go). vLLM reads long prompts one after
+# another and lets requests wait. The price: a short answer (0.4 s) also blocks the replica, which
+# it does not on a GPU.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,7 +38,7 @@ spec:
             - --model=Qwen/Qwen3-4B-Instruct-2507
             - --port=8000
             - --max-model-len=139264
-            - --max-num-seqs=64
+            - --max-num-seqs=1
             - --enable-kvcache
             - --kv-cache-size=13856
             - --block-size=16
