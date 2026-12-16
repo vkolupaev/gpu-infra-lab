@@ -12,137 +12,266 @@
          min-height: 100vh; display: flex; flex-direction: column; gap: 0.7rem; }
   header { display: flex; align-items: center; gap: 1rem; }
   h1 { font-size: 1.4rem; margin: 0; flex: 1; }
+  #eta { color: var(--grey); font-size: 1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .badge { border: 0.1rem solid var(--text); border-radius: 0.4rem; padding: 0.4rem 0.8rem; font-size: 1rem; font-weight: bold; white-space: nowrap; }
   button { font: bold 1rem "DejaVu Sans", Verdana, sans-serif; padding: 0.5rem 1.4rem; border: 0; border-radius: 0.4rem; background: var(--text); color: #fff; cursor: pointer; }
   select { font: 1rem "DejaVu Sans", Verdana, sans-serif; padding: 0.45rem 0.6rem; border: 0.1rem solid var(--line); border-radius: 0.4rem; background: #fff; }
   button:disabled { background: #aaa; cursor: default; }
   #choices { display: flex; align-items: center; gap: 0.7rem; }
   #sub { color: var(--grey); font-size: 0.9rem; }
-  #error { color: #B03A2E; font-size: 1rem; font-weight: bold; }
+  #error { background: #B03A2E; color: #fff; font-size: 1.1rem; font-weight: bold; padding: 0.5rem 1rem; border-radius: 0.4rem; }
   #error:empty { display: none; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; flex: 1; }
   section { border: 0.15rem solid var(--c); border-radius: 0.7rem; padding: 0.8rem 1rem; display: flex; flex-direction: column; }
   section h2 { margin: 0; font-size: 1.25rem; color: var(--c); }
   section p { margin: 0.2rem 0 0.6rem; font-size: 0.85rem; color: var(--grey); }
   .rows { flex: 1; display: flex; flex-direction: column; }
-  .row { flex: 1; display: grid; grid-template-columns: 4rem 7.5rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 0.7rem; border-top: 0.05rem solid #e5e5e5; font-size: 1.05rem; }
+  .row { flex: 1; display: grid; grid-template-columns: 3.6rem 6.8rem 3.4rem minmax(0, 1fr) 8.2rem; align-items: center; gap: 0.7rem; border-top: 0.05rem solid #e5e5e5; font-size: 1.05rem; }
   .chip { border: 0.1rem solid var(--line); border-radius: 0.4rem; padding: 0.3rem 0; text-align: center; }
   .chip.away { border-color: #B03A2E; color: #B03A2E; font-weight: bold; }
+  .state { border-radius: 0.3rem; padding: 0.25rem 0; text-align: center; font-size: 0.9rem; font-weight: bold; }
+  .state:empty { visibility: hidden; }
+  .hit .state { background: #BFE5D3; color: #0F6E56; } .miss .state { background: #B03A2E; color: #fff; } .first .state { background: #ddd; color: #555; }
+  .why { color: #B03A2E; font-weight: bold; }
   .chip:empty { visibility: hidden; }
   .track { position: relative; height: 2.2rem; background: #f3f3f3; border-radius: 0.2rem; overflow: hidden; }
-  .many .track { height: 1.3rem; } .many .ttft { font-size: 1.4rem; } .many .row { font-size: 0.95rem; } .many .chip { padding: 0.1rem 0; }
-  .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #bbb; }
-  .hit .fill { background: #7CC9AC; } .miss .fill { background: #E39A86; }
-  .slo { position: absolute; top: 0; bottom: 0; width: 0; border-left: 0.15rem solid #4B3F9E; }
+  .many .track { height: 1.15rem; } .many .ttft { font-size: 1.3rem; } .many .e2el { font-size: 0.7rem; } .many .row { font-size: 0.95rem; } .many .chip { padding: 0.1rem 0; }
+  .fill { position: absolute; inset: 0 auto 34% 0; width: 0; background: #bbb; }
+  .hit .fill { background: #7CC9AC; } .miss .fill { background: #E39A86; } .first .fill { background: #bbb; }
+  .tail { position: absolute; left: 0; top: 74%; bottom: 0; width: 0; background: repeating-linear-gradient(135deg, #cfcfcf 0 0.25rem, #f3f3f3 0.25rem 0.5rem); }
+  .slo { position: absolute; top: 0; bottom: 34%; width: 0; border-left: 0.15rem solid #4B3F9E; }
   .slo + .slo { border-left-style: dashed; }
   .detail { font-size: 0.8rem; color: var(--grey); height: 1.1rem; margin-top: 0.15rem; white-space: nowrap; }
-  #generator { font-size: 0.95rem; }
-  #generator b { font-variant-numeric: tabular-nums; }
+  #request { font-size: 0.95rem; }
+  #verdict { border: 0.15rem solid var(--w); color: var(--w); border-radius: 0.5rem; padding: 0.5rem 0.8rem; font-size: 1.05rem; font-weight: bold; text-align: center; }
+  #verdict:empty { display: none; }
   .memory { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; margin-top: 0.4rem; white-space: nowrap; }
-  .cell { flex: 1; height: 1.5rem; background: #f3f3f3; border: 0.08rem solid var(--line); border-radius: 0.2rem; overflow: hidden; }
+  .cell { position: relative; flex: 1; height: 1.5rem; background: #f3f3f3; border: 0.08rem solid var(--line); border-radius: 0.2rem; overflow: hidden; }
   .cell div { height: 100%; width: 0; background: #7FB0E6; }
-  .stats { display: grid; white-space: nowrap; grid-template-columns: 1fr 1fr; gap: 0.1rem 1.6rem; font-size: 0.95rem; padding-top: 0.2rem; }
+  .cell span { position: absolute; inset: 0; text-align: center; font-size: 0.85rem; line-height: 1.4rem; color: #999; }
+  .cell.used { border-color: #2a78d6; } .cell.used span { color: var(--text); font-weight: bold; }
+  .stats { display: grid; white-space: nowrap; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.1rem 1.6rem; font-size: 0.95rem; padding-top: 0.2rem; }
   .stats div { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; }
   .stats b { font-size: 1.1rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ttft.late { color: #B03A2E; }
   .ttft { font-size: 1.8rem; font-weight: bold; text-align: right; font-variant-numeric: tabular-nums; }
-  .total { display: flex; justify-content: space-between; align-items: baseline; border-top: 0.15rem solid var(--c); margin-top: 0.3rem; padding-top: 0.4rem; font-size: 1.1rem; }
-  .total b { font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+  .e2el { font-size: 0.8rem; color: var(--grey); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .total { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 0.6rem; border-top: 0.15rem solid var(--c); margin-top: 0.3rem; padding-top: 0.3rem; }
+  .total .scope { grid-column: 1 / -1; color: var(--grey); font-size: 0.8rem; }
+  .total span { display: block; font-size: 0.85rem; white-space: nowrap; }
+  .total b { font-size: 2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  /* Several conversations: a grid of turns, the memory of every replica, the totals. */
+  h2 small { float: right; font-size: 0.95rem; color: var(--grey); font-weight: normal; }
+  .grid { flex: 1; display: grid; gap: 0.2rem; min-height: 0; font-variant-numeric: tabular-nums; }
+  .grid .head { font-size: 0.8rem; color: var(--grey); text-align: center; align-self: end; }
+  .who { display: flex; align-items: center; justify-content: center; }
+  .id { background: var(--d); border-radius: 0.3rem; min-width: 1.7rem; text-align: center; font-weight: bold; font-size: 0.95rem; }
+  .ask { border-radius: 0.3rem; background: #f6f6f6; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         line-height: 1.15; overflow: hidden; white-space: nowrap; font-size: 1rem; font-weight: bold; min-width: 0; }
+  .ask small { font-weight: normal; font-size: 0.68rem; }
+  .ask.wait { outline: 0.1rem dashed #999; outline-offset: -0.1rem; color: var(--grey); }
+  .ask.first { background: #ddd; } .ask.hit { background: #BFE5D3; } .ask.queue { background: #F6E2AE; }
+  .ask.moved { background: #EDB7A8; } .ask.evicted, .ask.failed { background: #B03A2E; color: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.75rem; color: var(--grey); margin: 0.4rem 0 0.2rem; }
+  .legend i { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 0.2rem; vertical-align: -0.15rem; margin-right: 0.3rem; }
+  .kv { border-top: 0.15rem solid var(--c); padding-top: 0.4rem; }
+  .kv h3 { white-space: nowrap; font-size: 0.95rem; margin: 0 0 0.3rem; display: flex; justify-content: space-between; gap: 1rem; }
+  .cards { display: grid; gap: 0.3rem 1rem; }
+  .card { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; white-space: nowrap; }
+  .bar { flex: 1; display: flex; height: 1.7rem; background: #f3f3f3; border: 0.1rem solid #888; border-radius: 0.2rem; overflow: hidden; }
+  .bar { position: relative; } .bar i { position: absolute; top: 0; bottom: 0; border-left: 0.15rem dashed #111; }
+  .bar div { background-color: var(--d); border-right: 0.08rem solid #fff; text-align: center; font-weight: bold; font-size: 0.85rem; line-height: 1.5rem; overflow: hidden; flex: none; }
+  .bar .copy { background-image: repeating-linear-gradient(135deg, transparent 0 0.35rem, #fff9 0.35rem 0.6rem); }
+  .dense .ask { font-size: 0.85rem; } .dense .ask small { font-size: 0.6rem; }
+  .dense .total b { font-size: 1.5rem; } .dense .total, .dense .kv { padding-top: 0.2rem; } .dense section { padding: 0.4rem 1rem; }
+  .several section p { margin: 0.1rem 0 0.2rem; } .several .grid { gap: 0.12rem; } .several .ask { line-height: 1.05; } .several .legend { margin: 0.2rem 0 0.1rem; }
+  .tight .bar { height: 1.3rem; } .tight .bar div { line-height: 1.1rem; font-size: 0.75rem; }
+  footer span:last-child { white-space: nowrap; }
   footer { display: flex; justify-content: space-between; gap: 1.2rem; color: var(--grey); font-size: 0.75rem; }
 </style>
-<header><h1 id="title"></h1><div class="badge" id="hardware"></div><button id="start"></button></header>
-<div id="choices"><select id="words"></select><select id="turns"></select><select id="replicas"></select><span id="sub"></span></div>
-<div id="generator"></div>
+<header><h1 id="title"></h1><div id="eta"></div><div class="badge" id="hardware"></div><button id="start"></button></header>
+<div id="choices"><select id="dialogs"></select><select id="words"></select><select id="turns"></select><select id="replicas"></select><select id="answers"></select><span id="sub"></span></div>
+<div id="request"></div>
 <div id="error"></div>
 <main>
-  <section id="router" style="--c: var(--a)"><h2></h2><p></p><div class="rows"></div><div class="total"><span></span><b></b></div></section>
-  <section id="bypass" style="--c: var(--b)"><h2></h2><p></p><div class="rows"></div><div class="total"><span></span><b></b></div></section>
+  <section id="bypass" style="--c: var(--b)"></section>
+  <section id="router" style="--c: var(--a)"></section>
 </main>
+<div id="verdict"></div>
 <footer><span id="note"></span><span>github.com/vkolupaev/gpu-infra-lab · CC BY-NC-ND 4.0</span></footer>
 <script>
 const L = {
-  title: "One conversation, two paths: who waits for the first word",
-  sub: "{model} · a long document, then short questions · both paths in turn, one request at a time",
+  title: "One conversation, two paths: who waits for the first token",
+  title_many: "{m} conversations at once, two paths: whose history do the cards still remember",
+  sub: "{model} · every turn: first through the Service, then the same turn through llm-d · {pause} s between turns",
+  sub_many: "{model} · one path, then the other · random pauses, {think} s on average: shorter than a reader's, so the queues are longer",
   router_name: "llm-d router", router_note: "sends a turn to the replica that holds the history",
   bypass_name: "Plain Service", bypass_note: "sends a turn to a random replica",
-  turn: "Turn {n}", replica: "replica {n}", start: "Start", running: "Running…", recorded: "RECORDED", s: "s", ms: "ms",
-  cached: "{n} tokens, {p}% from cache", words: "document: ~{n} tokens", turns: "turns: {n}", replicas: "replicas: {n}", scaling: "changing the number of replicas…",
-  moved: ": the history is on replica {n}", evicted: ": the history was evicted", reread: "Read again by the cards", tokens: "{n} tokens", gpu: "Extra GPU time", late: "Over the {slo} s SLO", of: "{n} of {m}",
-  memory: "Fleet memory", used: "{n} tokens", fit: "Such conversations the whole fleet can keep",
-  detail: "tokenizer: {tok}", generator: "Request generator, whole run: building requests <b>{build}</b> · waiting for full answers <b>{wait}</b> · fixed pauses between turns <b>{pause}</b>",
-  prefill: "prefill: the model reads the request…", decode: "decode: the model writes the answer…", total: "Waiting on repeat turns, total",
-  note: "Bar: time to first token (TTFT). Violet lines: SLO of {slo} s (MLPerf references). Memory and conversations: calculated from tokens and the KV capacity. Turn 1 is a full prefill on both paths and is not in the totals.",
+  turn: "Turn {n}", replica: "replica {n}", start: "Start", running: "Stop", stopping: "Stopping…", recorded: "RECORDED", s: "s", ms: "ms",
+  dialogs: "conversations: {n}", words: "document: ~{n} tokens", turns: "turns: {n}", replicas: "replicas: {n}", answers: "answer: {n} tokens", scaling: "changing the number of replicas…",
+  request: "Every request carries everything again: the document <b>~{doc}</b> + all past questions and answers + a new question <b>~{question}</b> tokens. Answer: <b>{answer}</b> tokens.",
+  cached: "{n}, {p}% from cache", first_read: "{n} tokens, first prefill",
+  moved: "history on replica {n} → prefill {t}", evicted: "history evicted → prefill {t}",
+  reread: "Prefill done again", tokens: "{n} tokens", tokens_gpu: "{n}K · {s} s of GPU", gpu: "Extra GPU time, about", late_first: "Turn 1: TTFT over {slo} s", late_repeat: "Turns 2-{n}: TTFT over {slo} s", of: "{n} of {m}",
+  memory: "Fleet memory", used: "{n} tokens", fit: "Conversations it keeps*", safe: "safe up to {p}%", scope: "Repeat turns (2-{n}). Turn 1 is a full prefill on both paths, so it is counted apart",
+  state_hit: "HIT", state_miss: "MISS", e2el: "full answer {n}",
+  mean_ttft: "TTFT, mean", mean_e2el: "Latency, mean", p95_ttft: "p95@TTFT", p95_e2el: "p95@Latency", chr: "Cache hit rate",
+  prefill: "prefill: the model reads the request…", decode: "decode: the model writes the answer…",
+  verdict: "{who}: the first token {x} times sooner ({a} against {b} on average), the full answer {y} times sooner ({c} against {d}) · keeps conversations*: {g} against {h}",
+  verdict_many: "{who}: p95@TTFT {a} against {b}; cache hit rate {e} against {f}; repeat turns over {slo} s: {c} against {d} of {m} · keeps conversations*: {g} against {h}",
+  draw: "No difference in this run: {a} against {b} to the first token",
+  note: "Both start when the request is sent: TTFT (wide bar) ends at the first token, latency (E2EL, hatched) at the last one; network, router, queue and tokenizing are inside. Violet: TTFT SLO of {slo} s (MLPerf references). Cache hit rate: prompt tokens from the cache / all prompt tokens. *Calculated, without evictions: llm-d at {p}% of the KV cache; the Service at 100%, a copy on every replica it touches in {k} turns.",
+  note_many: "Number in a cell: TTFT, seconds from sending the request to the first token; latency (E2EL): to the last one. TTFT SLO: {slo} s (MLPerf references). Cache hit rate: prompt tokens from the cache / all prompt tokens. *Calculated, without evictions: llm-d at {p}% of the KV cache; the Service at 100%, a copy on every replica it touches in {k} turns. Replica memory: calculated from the requests each replica served.",
+  waiting: "waits for its turn", loading: "loading the documents…", asking: "questions…", finished: "done in {n} s",
+  r: "r{n}", first: "first prefill", hit: "from cache", queue: "from cache, but waited over {slo} s for other prefills", copy_note: "spare copy of a conversation", moved_short: "moved r{from} → r{n}", evicted_short: "evicted from r{n}",
+  eta: "takes ~{n}", clock: "{now} of ~{n}", took: "took {n}", min: "min", failed: "error, see above",
+  l_moved: "moved: the history is on another replica, full prefill", l_evicted: "evicted: no room in memory, full prefill",
+  kv: "KV cache of the replicas", kept: "now remember {n} of {m} · copies {c}",
+  misses: "Full misses: moved / evicted",
 };
 const $ = (id) => document.getElementById(id);
 const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
 const num = (n) => Math.round(n).toLocaleString("en").replace(/,/g, "\u00a0");
+const short = (ms) => (ms / 1000).toFixed(ms < 995 ? 2 : 1);
 const sec = (ms) => `${(ms / 1000).toFixed(2)} ${L.s}`;
-let cfg = {}, rows = {}, gen = {}, live = null, scale = 1000;
+const SAFE = 0.8;  // the router keeps every conversation up to about this share of the KV cache (measured series, decision 26)
+const DIALOG = ["#9DB7E8", "#E8C87A", "#C3A6E0", "#8FD0DC", "#D9B38C", "#B7C4CE", "#E3A9CF", "#B9CF86", "#7F9FD0", "#CFA24E", "#A98BCB", "#6FB5C2"];
+const HATCH = "repeating-linear-gradient(135deg, #8a8a8a 0 0.15rem, #fff 0.15rem 0.3rem)";
+let cfg = {}, rows = {}, live = null, scale = 1000, many = {}, result = {};
+
+function node(cls, text = "", tag = "div") {
+  const el = document.createElement(tag);
+  el.className = cls; el.textContent = text;
+  return el;
+}
 
 function build() {
-  document.title = $("title").textContent = L.title;
+  const multi = cfg.dialogs > 1, slo = cfg.slo_ms.map((v) => v / 1000).join(" / ");
+  document.title = $("title").textContent = fmt(multi ? L.title_many : L.title, { m: cfg.dialogs });
   $("hardware").textContent = (cfg.recorded ? L.recorded + " · " : "") + cfg.hardware;
-  $("sub").textContent = fmt(L.sub, { model: cfg.model });
-  $("note").textContent = fmt(L.note, { slo: cfg.slo_ms.map((v) => v / 1000).join(" / ") });
+  subtitle();
+  $("note").textContent = fmt(multi ? L.note_many : L.note, { slo, p: SAFE * 100, k: cfg.turns });
   $("error").textContent = "";
-  for (const [id, n] of [["words", cfg.start_words], ["turns", cfg.turns], ["replicas", cfg.replicas]]) $(id).value = n;
-  document.querySelector("main").classList.toggle("many", cfg.turns > 7);
+  for (const [id, n] of [["dialogs", cfg.dialogs], ["words", cfg.start_words], ["turns", cfg.turns], ["replicas", cfg.replicas], ["answers", cfg.answer_tokens]]) $(id).value = n;
+  $("request").innerHTML = fmt(L.request, { doc: num(cfg.start_words), question: cfg.question_words + 10, answer: cfg.answer_tokens });
+  document.querySelector("main").classList.toggle("many", !multi && cfg.turns > 7);
+  document.querySelector("main").classList.toggle("several", multi);
+  document.querySelector("main").classList.toggle("dense", multi && (cfg.dialogs > 8 || cfg.replicas > 4));
+  document.querySelector("main").classList.toggle("tight", multi && cfg.replicas > 4);
+  $("verdict").textContent = ""; $("answers").disabled = oneLength();
   rows = { router: [], bypass: [] }; live = null; scale = Math.max(...cfg.slo_ms) * 1.05;
-  gen = { build: 0, wait: 0, pauses: 0, each: 0 }; showGenerator();
-  for (const path of ["router", "bypass"]) {
-    const box = $(path), list = box.querySelector(".rows");
-    box.querySelector("h2").textContent = L[path + "_name"];
-    box.querySelector("p").textContent = L[path + "_note"];
-    box.querySelector(".total span").textContent = L.total;
-    box.querySelector(".total b").textContent = "—";
-    box.querySelector(".stats")?.remove();
-    const stats = document.createElement("div");
-    stats.className = "stats";
-    const items = [...cfg.slo_ms.map((v, i) => [`late${i}`, fmt(L.late, { slo: v / 1000 })]), ["reread", L.reread], ["gpu", L.gpu]];
-    for (const [key, name] of items) {
-      const item = document.createElement("div");
-      item.innerHTML = `<span></span><b class="${key}">—</b>`;
-      item.firstChild.textContent = name;
-      stats.append(item);
-    }
-    box.append(stats);
-    box.querySelectorAll(".memory").forEach((m) => m.remove());
-    const memory = document.createElement("div"), fit = document.createElement("div");
-    memory.className = fit.className = "memory";
-    memory.innerHTML = `<span></span>${'<div class="cell"><div></div></div>'.repeat(cfg.replicas)}<b></b>`;
-    memory.firstChild.textContent = L.memory;
-    fit.innerHTML = '<span style="flex:1"></span><b class="fit" style="font-size:1.5rem">—</b>';
-    fit.firstChild.textContent = L.fit;
-    box.append(memory, fit);
-    list.replaceChildren();
-    for (let n = 1; n <= cfg.turns; n++) {
-      const el = document.createElement("div");
-      el.className = "row";
-      el.innerHTML = '<div class="turn"></div><div class="chip"></div><div><div class="track"><div class="fill"></div>' +
-        '<div class="slo"></div>'.repeat(cfg.slo_ms.length) + '</div><div class="detail"></div></div><div class="ttft"></div>';
-      el.querySelector(".turn").textContent = fmt(L.turn, { n });
-      list.append(el);
-      rows[path].push({ el, ms: null, replica: null });
-    }
+  for (const path of cfg.paths) (multi ? buildMany : buildOne)(path);
+}
+
+function subtitle() { $("sub").textContent = fmt(cfg.dialogs > 1 ? L.sub_many : L.sub, { model: cfg.model, think: cfg.think_s, pause: cfg.pause_s ?? 1 }); }
+
+// The three numbers of the task and the capacity, the same place in both scenes.
+function headline(names) {
+  const total = node("total");
+  total.append(node("scope", fmt(L.scope, { n: cfg.turns })));
+  for (const [key, name] of [["k0", names[0]], ["k1", names[1]], ["k2", L.chr], ["k3", L.fit]]) {
+    const item = node("");
+    item.append(node("", name, "span"), node(key, "—", "b")); total.append(item);
+  }
+  return total;
+}
+
+// done: repeat turns, {ms, e2el, tokens, lost}; how: mean or p95.
+function showHeadline(path, done, how) {
+  const q = (s) => $(path).querySelector(s), sum = (key) => done.reduce((a, r) => a + r[key], 0);
+  const out = { ttft: how(done.map((r) => r.ms)), e2el: how(done.map((r) => r.e2el)), rate: 1 - sum("lost") / sum("tokens"), late: done.filter((r) => r.ms > cfg.slo_ms.at(-1)).length, all: done.length };
+  q(".k0").textContent = sec(out.ttft); q(".k1").textContent = sec(out.e2el); q(".k2").textContent = percent(out.rate);
+  // Router: one copy of each conversation, with headroom for its index. Service: no index, so no headroom, but a copy on
+  // every replica the conversation has touched by its last turn.
+  const size = Math.max(...done.map((r) => r.tokens));
+  out.keeps = path === "router" ? Math.floor((SAFE * cfg.c1) / size) * cfg.replicas : Math.floor((Math.floor(cfg.c1 / size) * cfg.replicas) / touched(cfg.replicas, cfg.turns));
+  q(".k3").textContent = out.keeps;
+  result[path] = out;
+}
+
+// Turns over each SLO, turn 1 apart: routing cannot make a first reading faster.
+const lateNames = () => { const slo = cfg.slo_ms.map((v) => v / 1000).join(" / "); return [["late1", fmt(L.late_first, { slo })], ["late2", fmt(L.late_repeat, { slo, n: cfg.turns })]]; };
+function showLate(path, first, repeat) {
+  for (const [key, all] of [["late1", first], ["late2", repeat]])
+    if (all.length) $(path).querySelector(`.${key}`).textContent = fmt(L.of, { n: cfg.slo_ms.map((v) => all.filter((r) => r.ms > v).length).join(" / "), m: all.length });
+}
+
+const percent = (v) => `${(v * 100).toFixed(v > 0.99 && v < 1 ? 1 : 0)}%`;
+const mean = (v) => v.reduce((a, n) => a + n, 0) / v.length;
+function p95(v) {
+  const sorted = [...v].sort((a, b) => a - b), at = (sorted.length - 1) * 0.95, lo = Math.floor(at);
+  return sorted[lo] + ((sorted[lo + 1] ?? sorted[lo]) - sorted[lo]) * (at - lo);
+}
+
+// Tokens of a repeat turn that were in the history already and went through prefill again: all of it after a miss, a part
+// after a partial eviction. New tokens do not count; under 1% is the rounding to cache blocks.
+function again(prompt, cached, before) {
+  const n = Math.min(prompt, before ?? prompt) - cached;
+  return n > 0.01 * prompt ? n : 0;
+}
+
+// One sentence at the end of a complete run; either path can win, and a run can end in a draw.
+function verdict() {
+  const { router: a, bypass: b } = result, box = $("verdict");
+  if (!a || !b) return;
+  const ratio = b.ttft / a.ttft, path = ratio > 1 ? "router" : "bypass", [w, l] = ratio > 1 ? [a, b] : [b, a], times = (v) => v.toFixed(v < 10 ? 1 : 0);
+  if (Math.max(ratio, 1 / ratio) < 1.2) {
+    box.style.setProperty("--w", "var(--grey)"); box.textContent = fmt(L.draw, { a: sec(a.ttft), b: sec(b.ttft) }); return;
+  }
+  box.style.setProperty("--w", path === "router" ? "var(--a)" : "var(--b)");
+  box.textContent = cfg.dialogs > 1
+    ? fmt(L.verdict_many, { who: L[path + "_name"], a: sec(w.ttft), b: sec(l.ttft), e: percent(w.rate), f: percent(l.rate), slo: cfg.slo_ms.at(-1) / 1000, c: w.late, d: l.late, m: l.all, g: w.keeps, h: l.keeps })
+    : fmt(L.verdict, { who: L[path + "_name"], x: times(l.ttft / w.ttft), y: times(l.e2el / w.e2el), a: sec(w.ttft), b: sec(l.ttft), c: sec(w.e2el), d: sec(l.e2el), g: w.keeps, h: l.keeps });
+}
+
+// --- One conversation ---
+
+function buildOne(path) {
+  const box = $(path), list = node("rows"), total = headline([L.mean_ttft, L.mean_e2el]);
+  box.replaceChildren(node("", L[path + "_name"], "h2"), node("", L[path + "_note"], "p"), list, total);
+  const stats = node("stats");
+  const items = [...lateNames(), ["reread", L.reread], ["gpu", L.gpu]];
+  for (const [key, name] of items) {
+    const item = node("");
+    item.append(node("", name, "span"), node(key, "—", "b"));
+    stats.append(item);
+  }
+  const memory = node("memory");
+  memory.innerHTML = `<span></span>${Array.from({ length: cfg.replicas }, (_, i) => `<div class="cell"><div></div><span>${i + 1}</span></div>`).join("")}<b></b>`;
+  memory.firstChild.textContent = L.memory;
+  box.append(stats, memory);
+  for (let n = 1; n <= cfg.turns; n++) {
+    const el = node("row");
+    el.innerHTML = '<div class="turn"></div><div class="chip"></div><div class="state"></div><div><div class="track"><div class="fill"></div><div class="tail"></div>' +
+      '<div class="slo"></div>'.repeat(cfg.slo_ms.length) + '</div><div class="detail"></div></div><div><div class="ttft"></div><div class="e2el"></div></div>';
+    el.querySelector(".turn").textContent = fmt(L.turn, { n });
+    list.append(el);
+    rows[path].push({ el, ms: null, e2el: null, replica: null });
   }
 }
 
 function draw() {
   for (const track of document.querySelectorAll(".track"))
     track.querySelectorAll(".slo").forEach((line, i) => { line.style.left = `${(cfg.slo_ms[i] / scale) * 100}%`; });
-  for (const path of ["router", "bypass"]) for (const r of rows[path]) {
-    if (r.ms === null) continue;
+  for (const path of cfg.paths) rows[path].forEach((r, i) => {
+    if (r.ms === null) return;
     const width = Math.max(0.6, (r.ms / scale) * 100);
     r.el.querySelector(".fill").style.width = `${width}%`;
+    r.el.querySelector(".tail").style.width = `${((r.e2el ?? r.ms) / scale) * 100}%`;
+    r.el.querySelector(".e2el").textContent = r.e2el ? fmt(L.e2el, { n: sec(r.e2el) }) : "";
     r.el.querySelector(".ttft").textContent = sec(r.ms);
-    r.el.querySelector(".ttft").classList.toggle("late", r.ms > cfg.slo_ms[0]);
-  }
+    r.el.querySelector(".ttft").classList.toggle("late", i > 0 && r.ms > cfg.slo_ms[0]);
+  });
 }
 
 function setMs(r, ms) { r.ms = ms; scale = Math.max(scale, ms * 1.05); }
+function setE2el(r, ms) { r.e2el = ms; scale = Math.max(scale, ms * 1.05); }
 
 function tick() {
-  if (live) { setMs(live.r, performance.now() - live.t0); draw(); }
+  if (began !== null) $("eta").textContent = eta ? fmt(L.clock, { now: clock((performance.now() - began) / 1000), n: about(eta) }) : clock((performance.now() - began) / 1000);
+  if (live) { (live.r.first ? setE2el : setMs)(live.r, performance.now() - live.t0); draw(); }
+  for (const path of Object.keys(many)) for (const c of many[path].asks.values())
+    if (c.t0) c.el.firstChild.textContent = ((performance.now() - c.t0) / 1000).toFixed(1);
   requestAnimationFrame(tick);
 }
 
@@ -150,51 +279,34 @@ function totals(path) {
   const all = rows[path].filter((r) => r.final), done = rows[path].slice(1).filter((r) => r.final);
   const missed = done.filter((r) => r.miss);
   const q = (s) => $(path).querySelector(s), held = new Map(all.map((r) => [r.replica, r.tokens]));
-  cfg.slo_ms.forEach((v, i) => { q(`.late${i}`).textContent = fmt(L.of, { n: done.filter((r) => r.ms > v).length, m: done.length }); });
-  q(".reread").textContent = fmt(L.tokens, { n: num(missed.reduce((a, r) => a + r.lost, 0)) });
+  showLate(path, rows[path].slice(0, 1).filter((r) => r.final), done);
+  q(".reread").textContent = fmt(L.tokens, { n: num(done.reduce((a, r) => a + r.again, 0)) });
   q(".gpu").textContent = sec(missed.reduce((a, r) => a + r.ms, 0));
   // Memory: the last prompt each replica served on this path, against the KV capacity of a replica.
+  $(path).querySelectorAll(".cell").forEach((c, i) => c.classList.toggle("used", held.has(i + 1)));
   $(path).querySelectorAll(".cell div").forEach((c, i) => { c.style.width = `${Math.min(100, ((held.get(i + 1) ?? 0) / cfg.c1) * 100)}%`; });
-  q(".memory b").textContent = fmt(L.used, { n: num([...held.values()].reduce((a, n) => a + n, 0)) });
-  // Whole conversations: distinct ones per replica on the router; on the Service every replica ends up with a copy of each.
-  const each = Math.floor(cfg.c1 / Math.max(...held.values()));
-  q(".fit").textContent = path === "router" ? each * cfg.replicas : each;
-  if (done.length) $(path).querySelector(".total b").textContent = sec(done.reduce((a, r) => a + r.ms, 0));
+  q(".memory > b").textContent = fmt(L.used, { n: num([...held.values()].reduce((a, n) => a + n, 0)) });
+  if (done.length) showHeadline(path, done, mean);
 }
 
-function showGenerator() {
-  const ms = (v) => (v < 1000 ? `${Math.round(v)} ${L.ms}` : sec(v));
-  $("generator").innerHTML = fmt(L.generator, { build: ms(gen.build), wait: sec(gen.wait), pause: gen.pauses ? `${gen.pauses} × ${gen.each} ${L.s}` : "—" });
-}
-
-function lock(yes) { for (const id of ["start", "words", "turns", "replicas"]) $(id).disabled = yes; }
-
-function on(e) {
-  if (e.kind === "scaling") { $("sub").textContent = L.scaling; return; }
-  if (e.kind === "pause") { gen.pauses++; gen.each = e.seconds; showGenerator(); return; }
-  if (e.kind === "reset") { build(); return; }
-  if (e.kind === "start") { cfg = { ...cfg, ...e }; build(); lock(true); $("start").textContent = L.running; return; }
-  if (e.kind === "end" || e.kind === "error") {
-    live = null; lock(false); $("sub").textContent = fmt(L.sub, { model: cfg.model }); $("start").textContent = L.start;
-    if (e.kind === "error") $("error").textContent = e.text;
-    return;
-  }
-  const list = rows[e.path], r = list[e.turn - 1];
-  if (e.kind === "sent") { $("sub").textContent = fmt(L.sub, { model: cfg.model }); gen.build += e.build_ms; showGenerator(); live = { r, t0: performance.now() }; r.el.querySelector(".detail").textContent = L.prefill; }
-  if (e.kind === "first") { live = null; setMs(r, e.ttft_ms); r.el.querySelector(".detail").textContent = L.decode; }
+function onOne(e) {
+  const list = rows[e.path], r = list[e.turn - 1], detail = r.el.querySelector(".detail");
+  if (e.kind === "sent") { subtitle(); live = { r, t0: performance.now() }; detail.textContent = L.prefill; }
+  if (e.kind === "first") { r.first = true; setMs(r, e.ttft_ms); detail.textContent = L.decode; }
   if (e.kind === "done") {
-    live = null; setMs(r, e.ttft_ms); r.final = true; r.replica = e.replica; r.tokens = e.prompt_tokens;
-    gen.wait += e.e2el_ms; showGenerator();
-
-    const share = e.prompt_tokens ? e.cached_tokens / e.prompt_tokens : 0;
+    live = null; setMs(r, e.ttft_ms); setE2el(r, e.e2el_ms); r.final = true; r.replica = e.replica; r.tokens = e.prompt_tokens;
+    const share = e.prompt_tokens ? e.cached_tokens / e.prompt_tokens : 0, k = (n) => (n / 1000).toFixed(1) + "K";
+    r.el.querySelector(".state").textContent = share < 0.5 ? L.state_miss : L.state_hit;
     r.miss = share < 0.5; r.lost = e.prompt_tokens - e.cached_tokens;
-    r.el.classList.add(share >= 0.5 ? "hit" : "miss");
+    r.again = e.turn > 1 ? again(e.prompt_tokens, e.cached_tokens, list[e.turn - 2].tokens) : 0;
+    r.el.classList.add(!r.miss ? "hit" : e.turn === 1 ? "first" : "miss");
     const chip = r.el.querySelector(".chip"), prev = e.turn > 1 ? list[e.turn - 2].replica : null;
     // A miss on a repeat turn: the replica had served this conversation and dropped it, or never had it.
     const been = list.slice(0, e.turn - 1).some((o) => o.replica === e.replica);
-    const why = r.miss && prev && e.replica ? (been ? L.evicted : fmt(L.moved, { n: prev })) : "";
-    r.el.querySelector(".detail").textContent = fmt(L.cached, { n: (e.prompt_tokens / 1000).toFixed(1) + "K", p: Math.round(share * 100) }) +
-      (why || (e.tokenize_ms ? ` · ${fmt(L.detail, { tok: `${Math.round(e.tokenize_ms)} ${L.ms}` })}` : ""));
+    const why = r.miss && prev && e.replica ? fmt(been ? L.evicted : L.moved, { n: prev, t: k(r.lost) }) : "";
+    if (why) detail.replaceChildren(node("why", why, "span"));
+    else if (r.miss && e.turn === 1) detail.textContent = fmt(L.first_read, { n: k(e.prompt_tokens) });
+    else detail.textContent = fmt(L.cached, { n: k(e.prompt_tokens), p: Math.round(share * 100) });
     chip.textContent = e.replica ? fmt(L.replica, { n: e.replica }) : "?";
     if (why) chip.classList.add("away");
     totals(e.path);
@@ -202,14 +314,171 @@ function on(e) {
   draw();
 }
 
+// --- Several conversations at once ---
+
+function buildMany(path) {
+  const box = $(path), title = node("", L[path + "_name"], "h2"), status = node("", "", "small");
+  title.append(status);
+  const grid = node("grid"), legend = node("legend"), kv = node("kv"), stats = node("stats"), total = headline([L.p95_ttft, L.p95_e2el]), asks = new Map();
+  grid.style.gridTemplateColumns = `2.4rem repeat(${cfg.turns}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `1.2rem repeat(${cfg.dialogs}, minmax(0, 1fr))`;
+  grid.append(node("head"));
+  for (let n = 1; n <= cfg.turns; n++) grid.append(node("head", fmt(L.turn, { n })));
+  for (let d = 1; d <= cfg.dialogs; d++) {
+    const who = node("who");
+    who.append(badge("id", d)); grid.append(who);
+    for (let n = 1; n <= cfg.turns; n++) {
+      const el = node("ask");
+      el.append(node("", "", "span"), node("", "", "small"));
+      grid.append(el); asks.set(`${d}.${n}`, { el });
+    }
+  }
+  for (const [color, text] of [["#ddd", L.first], ["#BFE5D3", L.hit], ["#F6E2AE", fmt(L.queue, { slo: cfg.slo_ms[0] / 1000 })], [HATCH, L.copy_note], ["#EDB7A8", L.l_moved], ["#B03A2E", L.l_evicted]]) {
+    const item = node("", "", "span"), mark = node("", "", "i");
+    mark.style.background = color; if (color === HATCH) mark.style.border = "0.05rem solid #888"; item.append(mark, text); legend.append(item);
+  }
+  const head = node("", "", "h3"), cards = node("cards");
+  head.append(node("", L.kv + (path === "router" ? ` ┆ ${fmt(L.safe, { p: SAFE * 100 })}` : ""), "span"), node("kept", "", "span")); kv.append(head, cards);
+  cards.style.gridTemplateColumns = `repeat(${cfg.replicas > 2 ? 2 : 1}, minmax(0, 1fr))`;
+  for (let n = 1; n <= cfg.replicas; n++) {
+    const card = node("card");
+    card.append(node("", fmt(L.replica, { n }), "span"), node("bar")); cards.append(card);
+  }
+  for (const [key, name] of [...lateNames(), ["misses", L.misses], ["reread", L.reread]]) {
+    const item = node("");
+    item.append(node("", name, "span"), node(key, "—", "b")); stats.append(item);
+  }
+  box.replaceChildren(title, node("", L[path + "_note"], "p"), grid, legend, kv, total, stats);
+  many[path] = { asks, status, rate: null };
+  status.textContent = L.waiting;
+}
+
+function badge(cls, d) {
+  const el = node(cls, d);
+  el.style.setProperty("--d", DIALOG[(d - 1) % DIALOG.length]);
+  return el;
+}
+
+function showMemory(path, replicas) {
+  const whole = new Map();  // conversation -> replicas that hold at least half of its history
+  const full = (d) => Math.max(...[...many[path].asks].filter(([k, c]) => k.startsWith(`${d}.`) && c.tokens).map(([, c]) => c.tokens));
+  replicas.forEach((held) => held.forEach(([d, n]) => { if (n >= 0.5 * full(d)) whole.set(d, (whole.get(d) ?? 0) + 1); }));
+  $(path).querySelectorAll(".bar").forEach((bar, i) => {
+    bar.replaceChildren(...[...replicas[i]].sort((a, b) => a[0] - b[0]).map(([d, n]) => {
+      const el = badge(whole.get(d) > 1 ? "copy" : "", d);
+      el.style.width = `${(n / cfg.c1) * 100}%`;
+      return el;
+    }));
+    if (path === "router") { const line = node("", "", "i"); line.style.left = `${SAFE * 100}%`; bar.append(line); }
+  });
+  const copies = [...whole.values()].reduce((a, n) => a + n - 1, 0);
+  $(path).querySelector(".kept").textContent = fmt(L.kept, { n: whole.size, m: cfg.dialogs, c: copies });
+}
+
+function onMany(e) {
+  const p = many[e.path];
+  if (e.kind === "path_start") { subtitle(); p.status.textContent = L.loading; return; }
+  if (e.kind === "questions") { p.status.textContent = L.asking; return; }
+  if (e.kind === "path_end") { p.status.textContent = fmt(L.finished, { n: Math.round(e.seconds) }); return; }
+  const c = p.asks.get(`${e.dialog}.${e.turn}`), [big, small] = c.el.children;
+  if (e.kind === "sent") { c.t0 = performance.now(); c.el.classList.add("wait"); }
+  if (e.kind === "first") { c.t0 = null; big.textContent = short(e.ttft_ms); }
+  if (e.kind === "failed") { c.t0 = null; c.el.className = "ask failed"; big.textContent = "×"; $("error").textContent = e.text; }
+  if (e.kind !== "done") return;
+  Object.assign(c, { t0: null, ms: e.ttft_ms, e2el: e.e2el_ms, why: e.why, tokens: e.prompt_tokens, lost: e.prompt_tokens - (e.cached_tokens ?? 0), turn: e.turn, replica: e.replica });
+  c.again = e.turn > 1 ? again(e.prompt_tokens, e.cached_tokens ?? 0, p.asks.get(`${e.dialog}.${e.turn - 1}`)?.tokens) : 0;
+  const state = e.turn === 1 ? "first" : e.why ?? (e.ttft_ms > cfg.slo_ms[0] ? "queue" : "hit");
+  c.el.className = `ask ${state}`;
+  big.textContent = short(e.ttft_ms);
+  const from = p.asks.get(`${e.dialog}.${e.turn - 1}`)?.replica ?? "?";
+  small.textContent = e.why && cfg.turns <= 7 ? fmt(L[e.why + "_short"], { n: e.replica, from }) : e.replica ? fmt(L.r, { n: e.replica }) : "?";
+  showMemory(e.path, e.memory);
+  // Cost of reading a token: the fastest first turn of the run, the one that did not queue.
+  if (e.turn === 1) p.rate = Math.min(p.rate ?? Infinity, e.ttft_ms / c.lost);
+  const done = [...p.asks.values()].filter((a) => a.ms !== undefined && a.turn > 1), q = (s) => $(e.path).querySelector(s);
+  showLate(e.path, [...p.asks.values()].filter((a) => a.ms !== undefined && a.turn === 1), done);
+  if (!done.length) return;
+  const lost = done.reduce((a, r) => a + r.again, 0);
+  showHeadline(e.path, done, p95);
+  q(".misses").textContent = `${done.filter((a) => a.why === "moved").length} / ${done.filter((a) => a.why === "evicted").length}`;
+  q(".reread").textContent = fmt(L.tokens_gpu, { n: num(lost / 1000), s: Math.round((lost * p.rate) / 1000) });
+}
+
+// --- How long a run takes: a model of the queue and the cache, not a measurement ---
+
+const oneLength = () => cfg.dialogs > 1 && cfg.replica_choices.length > 0;  // the simulator: an answer holds the replica
+const touched = (n, k) => n * (1 - (1 - 1 / n) ** k);  // replicas a conversation has been on after k random turns
+
+function estimate() {
+  const sim = cfg.replica_choices.length > 0, n = cfg.start_words / 1000;  // only the simulator offers fleet sizes
+  const prefill = sim ? 0.104 * n : 0.0464 * n + 0.0015 * n * n;  // s; L40S: 4.3 s at 40K, 8.1 at 60K, 16.3 at 90K (measured)
+  const hit = sim ? 0.12 : 0.2, answer = cfg.answer_tokens * (sim ? 0.01 : 0.02), K = cfg.turns, N = cfg.replicas, M = cfg.dialogs;
+  if (M === 1) return (1 + touched(N, K)) * prefill + 2 * K * (hit + answer + 0.1) + (K - 1) * (cfg.pause_s ?? 1);
+  const fits = Math.max(1, Math.floor(cfg.c1 / cfg.start_words)), runs = 60;
+  let total = 0;
+  for (let i = 0; i < 2 * runs; i++) {
+    const kv = Array.from({ length: N }, () => []), free = Array(N).fill(0), next = Array(M).fill(0), turn = Array(M).fill(1);
+    const serve = (d) => {
+      const r = i % 2 ? d % N : Math.floor(Math.random() * N), known = kv[r].includes(d);
+      kv[r] = [...kv[r].filter((o) => o !== d), d].slice(-fits);
+      free[r] = Math.max(free[r], next[d]) + (known ? hit : prefill) + (sim ? answer : 0);
+      return free[r] + (sim ? 0 : answer);  // a GPU writes several answers at once
+    };
+    const loaded = Math.max(...next.map((_, d) => serve(d))), think = () => -Math.log(1 - Math.random()) * cfg.think_s;
+    for (let d = 0; d < M; d++) { next[d] = loaded + think(); turn[d] = 2; }
+    let end = loaded;
+    for (;;) {
+      let d = -1;
+      for (let o = 0; o < M; o++) if (turn[o] <= K && (d < 0 || next[o] < next[d])) d = o;
+      if (d < 0) break;
+      const t = serve(d);
+      end = Math.max(end, t); next[d] = t + think(); turn[d]++;
+    }
+    total += end;
+  }
+  return total / runs;
+}
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const about = (s) => (s < 90 ? `${Math.ceil(s / 10) * 10} ${L.s}` : `${(Math.round(s / 30) / 2).toString()} ${L.min}`);
+let eta = null, began = null;
+function showEta() { eta = cfg.recorded ? null : estimate(); $("eta").textContent = eta ? fmt(L.eta, { n: about(eta) }) : ""; }
+
+// --- Both scenes ---
+
+function lock(yes) { for (const id of ["dialogs", "words", "turns", "replicas", "answers"]) $(id).disabled = yes || (id === "answers" && oneLength()); $("start").dataset.run = yes ? "1" : ""; }
+
+function on(e) {
+  if (began !== null && e.t !== undefined) began = performance.now() - e.t * 1000;
+  if (e.kind === "scaling") { $("sub").textContent = L.scaling; return; }
+  if (e.kind === "pause") return;
+  if (e.kind === "reset") { many = {}; result = {}; build(); return; }
+  if (e.kind === "start") { cfg = { ...cfg, ...e }; many = {}; result = {}; build(); showEta(); began = performance.now(); lock(true); $("start").textContent = L.running; return; }
+  if (e.kind === "end" || e.kind === "error") {
+    if (live && e.kind === "error") { live.r.el.querySelector(".detail").replaceChildren(node("why", L.failed, "span")); live.r.el.querySelector(".ttft").textContent = ""; }
+    if (began !== null) $("eta").textContent = fmt(L.took, { n: clock((performance.now() - began) / 1000) });
+    began = null; live = null; lock(false); subtitle(); $("start").textContent = L.start; $("start").disabled = false;
+    for (const p of Object.values(many)) for (const c of p.asks.values()) c.t0 = null;
+    if (e.kind === "error") $("error").textContent = e.text;
+    else if (!e.stopped) verdict();
+    return;
+  }
+  (cfg.dialogs > 1 ? onMany : onOne)(e);
+}
+
 fetch("/config").then((r) => r.json()).then((c) => {
   Object.assign(L, c.labels); cfg = c;
   const offer = (id, all) => [...new Set(all)].sort((a, b) => a - b).forEach((n) => $(id).add(new Option(fmt(L[id], { n: num(n) }), n)));
-  offer("words", cfg.lengths); offer("turns", cfg.turn_choices); offer("replicas", [...cfg.replica_choices, cfg.replicas]);
-  build();
+  offer("dialogs", cfg.dialog_choices); offer("words", cfg.lengths); offer("turns", cfg.turn_choices); offer("replicas", [...cfg.replica_choices, cfg.replicas]); offer("answers", cfg.answer_choices);
+  build(); showEta();
   $("start").textContent = L.start;
+  $("dialogs").onchange = $("turns").onchange = $("answers").onchange = $("words").onchange = $("replicas").onchange = () => {
+    cfg.dialogs = Number($("dialogs").value); cfg.answer_tokens = oneLength() ? cfg.answer_choices[0] : Number($("answers").value);
+    cfg.turns = Number($("turns").value); cfg.start_words = Number($("words").value); cfg.replicas = Number($("replicas").value); many = {}; result = {}; build(); showEta();
+  };
   $("start").onclick = () => {
-    const ask = new URLSearchParams({ words: $("words").value, turns: $("turns").value });
+    if ($("start").dataset.run) { $("start").textContent = L.stopping; $("start").disabled = true; fetch("/stop", { method: "POST" }); return; }
+    const ask = new URLSearchParams({ words: $("words").value, turns: $("turns").value, dialogs: $("dialogs").value, answer: $("answers").value });
     if (cfg.replica_choices.includes(Number($("replicas").value))) ask.set("replicas", $("replicas").value);
     fetch(`/start?${ask}`, { method: "POST" });
   };

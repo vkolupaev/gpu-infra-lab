@@ -48,8 +48,10 @@ kubectl -n llm-d-lab run curl --rm -i --restart=Never --image=curlimages/curl:8.
 
 ### Live view
 
-`scripts/llmd_demo.py` serves one page that runs a conversation over both paths, one request at a
-time, and shows TTFT, the cached share and the serving replica of every turn. The host has no route
+`scripts/llmd_demo.py` serves one page that runs the same conversations over both paths and shows TTFT,
+latency (the full answer, E2EL), the cache hit rate, the serving replica and the reason of every miss. One
+conversation: every turn goes through the Service, then the same turn through llm-d, one request at a time. Several at once: one path to the end, then the other, with the KV cache of every replica by
+conversation; 8 conversations of 40K words on 2 replicas take about 3 minutes. The host has no route
 to the addresses inside kind, so add one first (lost on reboot):
 
 ```bash
@@ -59,13 +61,18 @@ sudo ip route replace 10.244.0.0/16 via "$NODE"
 python3 scripts/llmd_demo.py --hardware SIMULATOR --replicas 2,4,8   # http://127.0.0.1:8090
 ```
 
-The page offers document lengths, numbers of turns and, with `--replicas`, fleet sizes: it then scales
-the simulator (`deployment/sim`) itself. Leave `--replicas` out on the GPU VM.
+The page offers numbers of conversations, document lengths, numbers of turns, answer lengths (with several
+conversations only on a GPU) and, with `--replicas`, fleet sizes: it then scales the simulator (`deployment/sim`) itself. Leave `--replicas` out on the GPU VM.
+Stop ends a run after the requests in flight.
 The simulator is set to the L40S measurement at 40K words (`sim/model-servers.yaml`); at 60K and 90K
 its seconds are too low (linear prefill). On the GPU VM no route is needed: run it there and open the page
-through `ssh -L 8090:127.0.0.1:8090 <vm>`. The terminal prints one line per turn.
-`scripts/llmd-demo-panes.sh [kube context]` opens four titled tmux panes of evidence that the page does
-not feed. A plain Service keeps no log: its choices show only in the replicas' own cache counters.
+through `ssh -L 8090:127.0.0.1:8090 <vm>`. The terminal prints one line per turn and, on the
+simulator, how often the replica found from the counters is the one the simulator names itself.
+`scripts/llmd-demo-panes.sh [kube context]` opens titled tmux panes of evidence that the page does not feed:
+the replicas' cache counters, the router's access log, on a GPU host also the load and power of every GPU,
+and a pane for questions from the audience (`scripts/llmd_ask.py`): the model answers from this repository's
+report, `notes/llmd-prefix-routing.md`. Ask between the scenes, not during one.
+A plain Service keeps no log: its choices show only in the replicas' own cache counters.
 
 Remove: `kind delete cluster --name llmd-lab`.
 

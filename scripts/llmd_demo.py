@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Live view of the llm-d prefix-routing demo: one conversation over two paths, side by side.
+"""Live view of the llm-d prefix-routing demo: the same conversations over two paths, side by side.
 
-Serves one page on localhost. Start runs the same kind of conversation (a long document, then
-short questions) through the llm-d router and through a plain Kubernetes Service over the same
-replicas. The two paths take turns, never at the same time, so neither waits for the other's
-prefill. Nothing is scripted: the Service picks a replica at random on every turn.
+Serves one page on localhost. Start runs conversations (a long document, then short questions)
+through a plain Kubernetes Service and through the llm-d router over the same replicas. Nothing is
+scripted: the Service picks a replica at random on every turn. Two scenes:
+
+    one conversation        the paths alternate turn by turn, so neither waits for the other's prefill.
+                            Shows a miss by placement: the history is on another replica.
+    several at once         one path runs to the end, then the other: together they would take each
+                            other's KV cache. First every conversation loads its document, then the
+                            questions follow with random pauses. Shows the cache running out: eviction.
 
 TTFT and token counts come from chat() in llmd_load.py, the client of the measured series. The
-serving replica and, if the server does not report cached tokens, the cached share come from the
-change of each replica's prefix cache counters around a request: run it without other traffic.
+serving replica comes from the replicas' prefix cache counters (and, on the simulator, from its
+response header): run it without other traffic. What each replica keeps is calculated from the
+requests it served (Memory), not read from it: vLLM does not report it per conversation.
 
 Every run is logged to --log-dir; --replay plays a log back with its original timing, and the page
 then says RECORDED.
@@ -24,17 +30,19 @@ from __future__ import annotations
 import argparse
 import http.client
 import json
+import random
 import sys
 import threading
 import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import combinations
 from pathlib import Path
 from urllib.parse import parse_qs
 
 import llmd_load
 
-PATHS = ("router", "bypass")
+PATHS = ("bypass", "router")  # the order on the page and of the runs: the problem, then the solution
 PAGE = Path(__file__).with_name("llmd_demo.html")
 SIMULATOR = "sim"  # the Deployment of deploy/sim/model-servers.yaml, the only one the page may scale
 
@@ -47,6 +55,7 @@ class Bus:
         self.events: list[dict] = []
         self.run = 0
         self.busy = False
+        self.stop = threading.Event()  # set by the Stop button; a run ends after its current requests
         self.log: Path | None = None
         self.t0 = 0.0
 
@@ -57,6 +66,7 @@ class Bus:
                 return False
             self.busy, self.run, self.events, self.log = True, self.run + 1, [], log
             self.t0 = time.perf_counter()
+            self.stop.clear()
             self.cond.notify_all()
             return True
 
@@ -94,6 +104,80 @@ def settled(pods: dict[str, str], before: dict, wait: float = 2.0) -> dict:
         time.sleep(0.1)
 
 
+class Placement:
+    """Which replica took each request when several run at once, from the cache counters alone.
+
+    A replica adds a request's prompt tokens to its counters when it takes the request, and the
+    client learns the exact prompt and cached tokens at the end of the answer. A step of a counter
+    is matched with the finished request, or the few requests, of the same size in the same time.
+    """
+
+    def __init__(self) -> None:
+        self.steps: list[dict] = []
+        self.open: dict[tuple, dict] = {}  # finished requests with no replica yet
+
+    def step(self, t0: float, t1: float, pod: str, queries: int, hits: int) -> None:
+        """A counter of `pod` moved between two polls, t0 and t1."""
+        self.steps.append({"t0": t0, "t1": t1, "pod": pod, "queries": queries, "hits": hits})
+
+    def finished(self, key: tuple, prompt: int, cached: int | None, sent: float, first: float) -> None:
+        self.open[key] = {"prompt": prompt, "cached": cached, "sent": sent, "first": first}
+
+    def resolve(self, slack: float = 0.5) -> dict[tuple, str]:
+        """Replicas found since the last call, {request key: pod}."""
+        found = {}
+        for step in list(self.steps):
+            near = [k for k, r in self.open.items() if r["sent"] <= step["t1"] and step["t0"] <= r["first"] + slack]
+            fits = [
+                keys
+                for size in (1, 2, 3)
+                for keys in combinations(near, size)
+                if sum(self.open[k]["prompt"] for k in keys) == step["queries"]
+            ]
+            # Equal prompts are told apart by the cached tokens, when the server reports them.
+            exact = [f for f in fits if sum(self.open[k]["cached"] or 0 for k in f) == step["hits"]]
+            if fits:
+                for key in (exact or fits)[0]:
+                    found[key] = step["pod"]
+                    del self.open[key]
+                self.steps.remove(step)
+        return found
+
+
+class Memory:
+    """What the KV cache of every replica holds, by conversation: calculated, not measured.
+
+    Least recently used conversations are evicted first, the end of a history before its start, as
+    in vLLM. The log keeps the calculated cached tokens next to the measured ones.
+    """
+
+    def __init__(self, replicas: int, capacity: int):
+        self.capacity = capacity
+        self.held: list[dict[int, int]] = [{} for _ in range(replicas)]
+        self.seen: set[tuple[int, int]] = set()
+
+    def serve(self, replica: int, dialog: int, tokens: int) -> tuple[int, bool]:
+        """A request of `tokens` on replica 1..N: (tokens expected in its cache, has it had this dialog)."""
+        cache, been = self.held[replica - 1], (replica, dialog) in self.seen
+        expected = min(cache.pop(dialog, 0), tokens)
+        cache[dialog] = tokens
+        self.seen.add((replica, dialog))
+        over = sum(cache.values()) - self.capacity
+        for old in list(cache):
+            if over <= 0:
+                break
+            cut = min(over, cache[old])
+            cache[old] -= cut
+            over -= cut
+            if not cache[old]:
+                del cache[old]
+        return expected, been
+
+    def view(self) -> list[list[list[int]]]:
+        """Per replica, [dialog, tokens] pairs, the next to be evicted first."""
+        return [[[d, n] for d, n in cache.items()] for cache in self.held]
+
+
 def tokenize_ms(addr: str, messages: list[dict[str, str]], timeout: float = 10.0) -> float | None:
     """Time of one /tokenize call to a replica, None if it has no such endpoint.
 
@@ -121,24 +205,30 @@ def log_line(path: str, turn: int, pod: str | None, addr: str | None, result: di
     return (
         f"{datetime.now():%H:%M:%S} {path:6s} turn {turn} -> {pod or 'unknown'} {addr or ''}"
         f"  prompt {prompt:,}  cached {share}  TTFT {(result['ttft_ms'] or 0) / 1000:.2f} s"
+        f"  E2EL {(result.get('e2el_ms') or 0) / 1000:.2f} s"
+        + (f"  tokenizing {result['tokenize_ms']:.0f} ms" if result.get("tokenize_ms") else "")
     )
 
 
-def play_turn(bus: Bus, args: argparse.Namespace, path: str, dialog: llmd_load.Dialog, turn: int) -> None:
+def play_turn(
+    bus: Bus, args: argparse.Namespace, path: str, dialog: llmd_load.Dialog, turn: int, answer: int
+) -> tuple[float, float]:
+    """One request of one conversation: (ms spent building it, ms until the end of the answer)."""
     pods, target = args.cluster[path]
     before = llmd_load.snapshot(pods)
     t0 = time.perf_counter()
     messages = dialog.request(turn)
-    size = len(json.dumps(messages))
-    bus.emit("sent", path=path, turn=turn, bytes=size, build_ms=round((time.perf_counter() - t0) * 1000, 1))
+    size, build = len(json.dumps(messages)), (time.perf_counter() - t0) * 1000
+    bus.emit("sent", path=path, turn=turn, bytes=size, build_ms=round(build, 1))
     result = llmd_load.chat(
         target,
         messages,
-        args.answer_tokens,
+        answer,
         args.timeout,
         on_first=lambda s: bus.emit("first", path=path, turn=turn, ttft_ms=round(s * 1000, 1)),
     )
     dialog.answer(result.pop("text"))
+    result.pop("pod", None)
     pod, hits = served_by(before, settled(pods, before))
     if result["cached_tokens"] is None:
         result["cached_tokens"] = hits
@@ -146,10 +236,23 @@ def play_turn(bus: Bus, args: argparse.Namespace, path: str, dialog: llmd_load.D
     result["tokenize_ms"] = tokenize_ms(pods[pod], messages) if pod else None
     bus.emit("done", path=path, turn=turn, replica=replica, **result)
     print(log_line(path, turn, pod, pods.get(pod) if pod else None, result), flush=True)
+    return build, result["e2el_ms"]
 
 
 def discover(args: argparse.Namespace) -> dict:
     return {path: llmd_load.discover(args.ns, path) for path in PATHS}
+
+
+def check(cluster: dict) -> None:
+    """Fail early if this host does not reach the model servers, directly or through the Service."""
+    pods, service = cluster["bypass"]
+    try:
+        llmd_load.snapshot({**pods, "service": service})
+    except (OSError, http.client.HTTPException) as err:
+        raise ConnectionError(
+            f"no model server behind a cluster address ({err}). On kind the route from the host is lost on reboot, "
+            "and a VPN can take the addresses over: run the two `ip route` commands of deploy/README.md, Live view"
+        ) from err
 
 
 def scale(args: argparse.Namespace, replicas: int, wait: float = 180.0) -> None:
@@ -164,30 +267,174 @@ def scale(args: argparse.Namespace, replicas: int, wait: float = 180.0) -> None:
     time.sleep(3)  # the router and the Service learn about the new pods
 
 
-def play(bus: Bus, args: argparse.Namespace, words: int, turns: int, replicas: int) -> None:
-    """One live run: the turns of both paths, one request at a time."""
+def play_one(bus: Bus, args: argparse.Namespace, tag: str, words: int, turns: int, answer: int) -> None:
+    """One conversation per path, the paths in turn, one request at a time."""
+    dialogs = {p: llmd_load.Dialog(f"{tag}-{p}", 0, words, args.question_words) for p in PATHS}
+    spent = []
+    for turn in range(1, turns + 1):
+        for path in PATHS:
+            if bus.stop.is_set():
+                return
+            spent.append(play_turn(bus, args, path, dialogs[path], turn, answer))
+        if turn < turns:
+            bus.emit("pause", seconds=args.pause)
+            time.sleep(args.pause)
+    build, wait = (sum(column) for column in zip(*spent, strict=True))
+    print(f"-- generator: {build:.0f} ms building requests, {wait / 1000:.1f} s waiting for full answers", flush=True)
+
+
+class Scene:
+    """Several conversations at once on one path."""
+
+    def __init__(
+        self, bus: Bus, args: argparse.Namespace, path: str, tag: str, words: int, turns: int, dialogs: int, answer: int
+    ):
+        self.bus, self.args, self.path, self.turns, self.answer_tokens = bus, args, path, turns, answer
+        self.pods, self.target = args.cluster[path]
+        self.names = sorted(self.pods)
+        # Documents differ by a few words, so that the counters tell the requests apart (Placement).
+        self.dialogs = [
+            llmd_load.Dialog(f"{tag}-{path}", i, words + 7 * i, args.question_words) for i in range(dialogs)
+        ]
+        self.lock = threading.Lock()
+        self.placement, self.memory = Placement(), Memory(len(self.pods), args.c1)
+        self.done: dict[tuple, dict] = {}  # finished requests waiting for their replica
+        self.checked, self.agreed = 0, 0  # the simulator's header against the counters
+        self.over = threading.Event()
+
+    def run(self) -> None:
+        started = time.perf_counter()
+        self.bus.emit("path_start", path=self.path)
+        watch = threading.Thread(target=self.watch, args=(llmd_load.snapshot(self.pods),), daemon=True)
+        watch.start()
+        try:
+            self.together(self.load)  # everyone loads a document; the questions start when all are in
+            self.bus.emit("questions", path=self.path)
+            self.together(self.ask_all)
+        finally:
+            self.over.set()
+            watch.join()
+        self.bus.emit("path_end", path=self.path, seconds=round(time.perf_counter() - started, 1))
+        if self.checked:
+            print(f"-- replicas by counters = by the simulator's header: {self.agreed} of {self.checked}", flush=True)
+
+    def together(self, work) -> None:
+        threads = [threading.Thread(target=work, args=(d,), daemon=True) for d in self.dialogs]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+    def load(self, dialog: llmd_load.Dialog) -> None:
+        if not self.bus.stop.wait(dialog.idx * 0.2):
+            self.ask(dialog, 1)
+
+    def ask_all(self, dialog: llmd_load.Dialog) -> None:
+        rng = random.Random(f"{dialog.tag.rsplit('-', 1)[0]}-{dialog.idx}")  # the same pauses on both paths
+        for turn in range(2, self.turns + 1):
+            if len(dialog.messages) != 2 * (turn - 1) or self.bus.stop.wait(rng.expovariate(1 / self.args.think)):
+                return  # the previous request failed, or Stop
+            self.ask(dialog, turn)
+
+    def ask(self, dialog: llmd_load.Dialog, turn: int) -> None:
+        about = {"path": self.path, "dialog": dialog.idx + 1, "turn": turn}
+        messages = dialog.request(turn)
+        sent = time.perf_counter()
+        self.bus.emit("sent", **about)
+        try:
+            result = llmd_load.chat(
+                self.target,
+                messages,
+                self.answer_tokens,
+                self.args.timeout,
+                on_first=lambda s: self.bus.emit("first", **about, ttft_ms=round(s * 1000, 1)),
+            )
+        except (OSError, RuntimeError, ValueError) as err:
+            self.bus.emit("failed", **about, text=f"{type(err).__name__}: {err}")
+            return
+        dialog.answer(result.pop("text"))
+        key = (dialog.idx + 1, turn)
+        with self.lock:
+            self.done[key] = result
+            self.placement.finished(
+                key, result["prompt_tokens"], result["cached_tokens"], sent, sent + (result["ttft_ms"] or 0) / 1000
+            )
+
+    def watch(self, last: dict) -> None:
+        """Poll the counters, name the replica of every finished request, report it."""
+        t0, quiet = time.perf_counter(), None
+        while True:
+            time.sleep(0.1)
+            try:
+                now, t1 = llmd_load.snapshot(self.pods), time.perf_counter()
+            except (OSError, http.client.HTTPException):
+                continue
+            with self.lock:
+                for pod in now:
+                    queries, hits = (int(now[pod][k] - last[pod][k]) for k in ("queries", "hits"))
+                    if queries > 0:
+                        self.placement.step(t0, t1, pod, queries, hits)
+                last, t0 = now, t1
+                for key, pod in self.placement.resolve().items():
+                    self.report(key, pod)
+                if not self.over.is_set():
+                    continue
+                quiet = quiet or t1
+                if not self.done or t1 - quiet > 3:
+                    for key in list(self.done):
+                        self.report(key, None)
+                    return
+
+    def report(self, key: tuple, pod: str | None) -> None:
+        result, (dialog, turn) = self.done.pop(key), key
+        own = result.pop("pod", None)  # the simulator names itself; vLLM does not
+        if own:
+            self.checked, self.agreed = self.checked + 1, self.agreed + (own == pod)
+        pod = own if own in self.names else pod
+        replica = self.names.index(pod) + 1 if pod else None
+        prompt, cached = result["prompt_tokens"] or 0, result["cached_tokens"] or 0
+        expected, why = None, None
+        if replica:
+            expected, been = self.memory.serve(replica, dialog, prompt)
+            if turn > 1 and cached < 0.5 * prompt:
+                why = "evicted" if been else "moved"
+        self.bus.emit(
+            "done", path=self.path, dialog=dialog, turn=turn, replica=replica, why=why, **result,
+            expected_cached=expected, memory=self.memory.view(),
+        )  # fmt: skip
+        line = log_line(self.path, turn, pod, self.pods.get(pod) if pod else None, result)
+        print(f"{line}  conversation {dialog}{'  ' + why.upper() if why else ''}", flush=True)
+
+
+def play(
+    bus: Bus, args: argparse.Namespace, words: int, turns: int, replicas: int, dialogs: int = 1, answer: int = 0
+) -> None:
+    """One live run over both paths."""
     try:
+        answer = answer or args.answer_tokens[0]
         tag = f"demo-{datetime.now(timezone.utc):%H%M%S}"
         if not args.pods:
             args.cluster = discover(args)  # the fleet may have changed since the last run
+            check(args.cluster)
         now = len(args.cluster["router"][0])
-        choice = {"start_words": words, "turns": turns, "replicas": replicas or now}
+        choice = {"start_words": words, "turns": turns, "replicas": replicas or now, "dialogs": dialogs}
+        choice["answer_tokens"] = answer
         bus.emit("start", **page_config(args) | choice)
         if replicas and replicas != now:
             bus.emit("scaling")
             scale(args, replicas)
             args.cluster = discover(args)
         print(f"-- new run: document of about {words:,} tokens, {args.hardware}", flush=True)
-        dialogs = {p: llmd_load.Dialog(f"{tag}-{p}", 0, words, args.question_words) for p in PATHS}
-        for turn in range(1, turns + 1):
+        if dialogs > 1:
             for path in PATHS:
-                play_turn(bus, args, path, dialogs[path], turn)
-            if turn < turns:
-                bus.emit("pause", seconds=args.pause)
-                time.sleep(args.pause)
-        bus.emit("end")
+                if not bus.stop.is_set():
+                    Scene(bus, args, path, tag, words, turns, dialogs, answer).run()
+        else:
+            play_one(bus, args, tag, words, turns, answer)
+        bus.emit("end", stopped=bus.stop.is_set())
     except Exception as err:  # shown on the page: a silent stop would look like a hang
         bus.emit("error", text=f"{type(err).__name__}: {err}")
+        print(f"-- run failed: {type(err).__name__}: {err}", flush=True)
     finally:
         bus.end()
 
@@ -197,7 +444,9 @@ def replay(bus: Bus, events: list[dict]) -> None:
     try:
         start = time.perf_counter()
         for event in events:
-            time.sleep(max(0.0, event["t"] - (time.perf_counter() - start)))
+            if bus.stop.wait(max(0.0, event["t"] - (time.perf_counter() - start))):
+                bus.emit("end", stopped=True)
+                return
             data = {k: v for k, v in event.items() if k not in ("t", "kind")}
             if event["kind"] == "start":
                 data["recorded"] = True
@@ -210,7 +459,13 @@ def page_config(args: argparse.Namespace) -> dict:
     if args.replay:
         first = next(e for e in args.recording if e["kind"] == "start")
         config = {k: v for k, v in first.items() if k not in ("t", "kind")}
-        choices = {"lengths": [first["start_words"]], "turn_choices": [first["turns"]], "replica_choices": []}
+        choices = {
+            "lengths": [first["start_words"]],
+            "turn_choices": [first["turns"]],
+            "dialog_choices": [first.get("dialogs", 1)],
+            "replica_choices": [],
+            "answer_choices": [first["answer_tokens"]],
+        }
         return config | {"recorded": True} | choices
     return {
         "hardware": args.hardware,
@@ -218,6 +473,14 @@ def page_config(args: argparse.Namespace) -> dict:
         "turns": args.turns[0],
         "turn_choices": args.turns,
         "replica_choices": args.replicas,
+        "dialogs": args.dialogs[0],
+        "dialog_choices": args.dialogs,
+        "paths": PATHS,
+        "question_words": args.question_words,
+        "answer_tokens": args.answer_tokens[0],
+        "answer_choices": args.answer_tokens,
+        "pause_s": args.pause,
+        "think_s": args.think,
         "start_words": args.lengths[0],
         "lengths": args.lengths,
         "slo_ms": [s * 1000 for s in args.slo],
@@ -227,13 +490,20 @@ def page_config(args: argparse.Namespace) -> dict:
     }
 
 
-def chosen(args: argparse.Namespace, query: str) -> tuple[int, int, int] | None:
-    """(words, turns, replicas) of a start request, None unless each is an offered choice; 0 replicas: as is."""
+def chosen(args: argparse.Namespace, query: str) -> tuple[int, int, int, int, int] | None:
+    """(words, turns, replicas, dialogs, answer) of a start request, None unless all are offered; 0 replicas: as is.
+
+    On the simulator (the only setup with a choice of replicas) several conversations at once always get
+    the first answer length: it serves one request at a time, so a long answer would hold the replica,
+    which it does not on a GPU.
+    """
     asked = {k: int(v[0]) for k, v in parse_qs(query).items() if v[0].isdigit()}
     words, turns = asked.get("words", args.lengths[0]), asked.get("turns", args.turns[0])
-    replicas = asked.get("replicas", 0)
-    known = words in args.lengths and turns in args.turns and (not replicas or replicas in args.replicas)
-    return (words, turns, replicas) if known else None
+    replicas, dialogs = asked.get("replicas", 0), asked.get("dialogs", args.dialogs[0])
+    fixed = dialogs > 1 and args.replicas
+    answer = args.answer_tokens[0] if fixed else asked.get("answer", args.answer_tokens[0])
+    known = words in args.lengths and turns in args.turns and dialogs in args.dialogs and answer in args.answer_tokens
+    return (words, turns, replicas, dialogs, answer) if known and (not replicas or replicas in args.replicas) else None
 
 
 def make_handler(bus: Bus, args: argparse.Namespace, labels: dict) -> type[BaseHTTPRequestHandler]:
@@ -259,6 +529,10 @@ def make_handler(bus: Bus, args: argparse.Namespace, labels: dict) -> type[BaseH
 
         def do_POST(self) -> None:
             path, _, query = self.path.partition("?")
+            if path == "/stop":
+                bus.stop.set()
+                self.reply(202, b"stopping", "text/plain")
+                return
             if path != "/start":
                 self.reply(404, b"not found", "text/plain")
                 return
@@ -311,14 +585,26 @@ def make_handler(bus: Bus, args: argparse.Namespace, labels: dict) -> type[BaseH
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--hardware", default="", help='shown on the page, e.g. "SIMULATOR" or "2x NVIDIA L40S"')
-    p.add_argument("--lengths", default="40000,60000,90000", help="document lengths to choose from, words (~tokens)")
+    p.add_argument(
+        "--lengths", default="40000,60000,90000,128000", help="document lengths to choose from, words (~tokens)"
+    )
     p.add_argument("--slo", default="2,6", help="TTFT thresholds, s (MLPerf references, as in scripts/plot_llmd.py)")
     p.add_argument("--c1", type=int, default=221696, help="KV capacity of one replica, tokens (vLLM log)")
     p.add_argument("--question-words", type=int, default=30)
-    p.add_argument("--answer-tokens", type=int, default=40)
-    p.add_argument("--turns", default="6,3,10", help="numbers of turns to choose from; the first is preselected")
+    p.add_argument(
+        "--answer-tokens",
+        help="answer lengths to choose from, the first is preselected: 150,40,400 (150 as in the series), with --replicas "
+        "40,150,400; the simulator uses only the first for several at once",
+    )
+    p.add_argument("--turns", default="6,4,10", help="numbers of turns to choose from; the first is preselected")
+    p.add_argument(
+        "--dialogs", default="1,4,8,10", help="conversations at once to choose from; the first is preselected"
+    )
+    p.add_argument(
+        "--think", type=float, default=5.0, help="mean of the random pause before a question, several at once"
+    )
     p.add_argument("--replicas", default="", help="simulator only: fleet sizes to choose from, e.g. 2,4,8")
-    p.add_argument("--pause", type=float, default=1.0, help="fixed seconds between turns; sets the rhythm only")
+    p.add_argument("--pause", type=float, default=1.0, help="fixed seconds between turns, one conversation")
     p.add_argument("--timeout", type=float, default=600.0)
     p.add_argument("--port", type=int, default=8090)
     p.add_argument("--ns", default="llm-d-lab")
@@ -332,8 +618,10 @@ def main(argv: list[str] | None = None) -> int:
     if not (args.replay or args.hardware):
         p.error("--hardware is required for a live run: the page must say what it runs on")
     args.slo = [float(s) for s in args.slo.split(",")]
-    args.lengths, args.turns, args.replicas = (
-        [int(n) for n in text.split(",") if n] for text in (args.lengths, args.turns, args.replicas)
+    args.answer_tokens = args.answer_tokens or ("40,150,400" if args.replicas else "150,40,400")
+    args.lengths, args.turns, args.replicas, args.dialogs, args.answer_tokens = (
+        [int(n) for n in text.split(",") if n]
+        for text in (args.lengths, args.turns, args.replicas, args.dialogs, args.answer_tokens)
     )
     if args.replay:
         args.recording = [json.loads(line) for line in args.replay.read_text().splitlines()]
@@ -343,6 +631,10 @@ def main(argv: list[str] | None = None) -> int:
         args.cluster = {path: (pods, targets[path]) for path in PATHS}
     else:
         args.cluster = discover(args)
+        try:
+            check(args.cluster)
+        except ConnectionError as err:
+            p.exit(1, f"{err}\n")
     args.log_dir.mkdir(parents=True, exist_ok=True)
     labels = json.loads(args.labels.read_text(encoding="utf-8")) if args.labels else {}
 

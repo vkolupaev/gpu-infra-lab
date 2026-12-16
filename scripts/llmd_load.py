@@ -126,20 +126,24 @@ def chat(
     answer_tokens: int,
     timeout: float,
     on_first: Callable[[float], None] | None = None,
+    on_text: Callable[[str], None] | None = None,
+    ignore_eos: bool = True,
 ) -> dict:
     """One streamed chat completion over a new TCP connection.
 
-    on_first, if given, is called once with the TTFT in seconds (the live demo stops its timer).
+    on_first, if given, is called once with the TTFT in seconds (the live demo stops its timer);
+    on_text with every piece of the answer. ignore_eos keeps the answer at exactly answer_tokens.
 
     TTFT: request sent -> first chunk with answer text. E2EL: request sent -> end of stream.
     Tokens: usage of the last chunk; cached_tokens needs vLLM --enable-prompt-tokens-details.
+    pod: the replica's own name, sent by the simulator in a response header; vLLM sends none (None).
     """
     body = json.dumps(
         {
             "model": MODEL,
             "messages": messages,
             "max_tokens": answer_tokens,
-            "ignore_eos": True,
+            "ignore_eos": ignore_eos,
             "temperature": 0,
             "stream": True,
             "stream_options": {"include_usage": True},
@@ -153,6 +157,7 @@ def chat(
         resp = conn.getresponse()
         if resp.status != 200:
             raise RuntimeError(f"HTTP {resp.status}: {resp.read(300)!r}")
+        pod = resp.getheader("x-inference-pod")
         ttft = None
         parts: list[str] = []
         usage: dict = {}
@@ -172,6 +177,8 @@ def chat(
                         if on_first:
                             on_first(ttft)
                     parts.append(text)
+                    if on_text:
+                        on_text(text)
             usage = event.get("usage") or usage
         e2el = time.perf_counter() - t0
     finally:
@@ -183,6 +190,7 @@ def chat(
         "prompt_tokens": usage.get("prompt_tokens"),
         "cached_tokens": details.get("cached_tokens"),
         "completion_tokens": usage.get("completion_tokens"),
+        "pod": pod,
         "text": "".join(parts),
     }
 
@@ -217,7 +225,11 @@ def scrape(addr: str, names: dict[str, str]) -> dict[str, float]:
     conn = http.client.HTTPConnection(host, port, timeout=10)
     try:
         conn.request("GET", "/metrics")
-        return parse_metrics(conn.getresponse().read().decode(), names)
+        resp = conn.getresponse()
+        text = resp.read().decode(errors="replace")
+        if resp.status != 200 or "vllm:" not in text:  # zeros would pass for counters that do not move
+            raise ConnectionError(f"{addr}/metrics is not a model server: HTTP {resp.status}")
+        return parse_metrics(text, names)
     finally:
         conn.close()
 

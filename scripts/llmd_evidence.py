@@ -3,6 +3,7 @@
 
     router     the router's Envoy access log: the pod it chose (llm-d path only)
     counters   the prefix cache counters of every model server (both paths)
+    gpus       one line, then exit: which GPU of this host serves which replica
 
 A plain Kubernetes Service keeps no log of its choices: the node forwards each connection by
 kernel rules. A request it sent shows up here only in the counters of the replica that served it.
@@ -52,6 +53,27 @@ def counter_line(number: int, name: str, queries: float, hits: float) -> str:
     return f"{datetime.now():%H:%M:%S}  replica {number}  {name}  +{queries:,.0f} tokens, {share} from cache"
 
 
+def gpu_owners(host: str, pods: list[str]) -> str:
+    """host: "index, uuid" lines of nvidia-smi here; pods: what nvidia-smi prints inside each replica."""
+    index = {uuid.strip(): number.strip() for number, uuid in (line.split(",") for line in host.splitlines() if line)}
+    owners = [(index.get(uuids.strip()), number) for number, uuids in enumerate(pods, 1)]
+    if not owners or None in dict(owners):  # no answer from a pod, or a pod that sees several GPUs
+        return "GPU of each replica: unknown"
+    return ", ".join(f"GPU {gpu} = replica {number}" for gpu, number in sorted(owners))
+
+
+def gpus(args: argparse.Namespace) -> None:
+    smi = ["nvidia-smi", "--format=csv,noheader"]
+    host = subprocess.run([*smi, "--query-gpu=index,uuid"], capture_output=True, text=True).stdout
+    inside = [
+        subprocess.run(
+            [*kubectl(args), "exec", pod, "--", *smi, "--query-gpu=uuid"], capture_output=True, text=True, timeout=20
+        ).stdout
+        for pod in fleet(args)
+    ]
+    print(gpu_owners(host, inside))
+
+
 def router(args: argparse.Namespace) -> None:
     cmd = [*kubectl(args), "logs", "-f", "--all-containers", "--tail=0", "deployment/router-epp"]
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as proc:
@@ -76,17 +98,17 @@ def counters(args: argparse.Namespace) -> None:
                 delta = {k: now[name][k] - last[name][k] for k in ("queries", "hits")}
                 print(counter_line(number, name, **delta), flush=True)
         last = now
-        time.sleep(0.5)
+        time.sleep(0.2)  # requests a replica takes within one poll share a line: their tokens add up
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("source", choices=("router", "counters"))
+    p.add_argument("source", choices=("router", "counters", "gpus"))
     p.add_argument("--context", help="kube context, the current one by default")
     p.add_argument("--ns", default="llm-d-lab")
     args = p.parse_args(argv)
     try:
-        {"router": router, "counters": counters}[args.source](args)
+        {"router": router, "counters": counters, "gpus": gpus}[args.source](args)
     except KeyboardInterrupt:
         pass
     return 0
