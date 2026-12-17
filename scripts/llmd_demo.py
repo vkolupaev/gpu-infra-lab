@@ -5,11 +5,13 @@ Serves one page on localhost. Start runs conversations (a long document, then sh
 through a plain Kubernetes Service and through the llm-d router over the same replicas. Nothing is
 scripted: the Service picks a replica at random on every turn. Two scenes:
 
-    one conversation        the paths alternate turn by turn, so neither waits for the other's prefill.
-                            Shows a miss by placement: the history is on another replica.
-    several at once         one path runs to the end, then the other: together they would take each
-                            other's KV cache. First every conversation loads its document, then the
-                            questions follow with random pauses. Shows the cache running out: eviction.
+    one conversation        Shows a miss by placement: the history is on another replica.
+    several at once         First every conversation loads its document, then the questions follow with
+                            random pauses. Shows the cache running out: eviction.
+
+In both, one path runs to the end, then the other: the paths have different conversations, and together
+they would take each other's KV cache (two histories of 128K do not fit one L40S). A complete run ends
+with a decision (decide): a rule written down before the run, not a winner by one metric.
 
 TTFT and token counts come from chat() in llmd_load.py, the client of the measured series. The
 serving replica comes from the replicas' prefix cache counters (and, on the simulator, from its
@@ -210,6 +212,57 @@ def log_line(path: str, turn: int, pod: str | None, addr: str | None, result: di
     )
 
 
+IN_TIME = 0.95  # share of repeat turns that must get the first token within the TTFT threshold
+SLOWER = 1.10  # a full answer longer than this many times the Service's is a loss
+
+
+def p95(values: list[float]) -> float:
+    """95th percentile, linear between the two nearest values (the page counts it the same way)."""
+    ordered = sorted(values)
+    at = (len(ordered) - 1) * 0.95
+    low = int(at)
+    return ordered[low] + (ordered[min(low + 1, len(ordered) - 1)] - ordered[low]) * (at - low)
+
+
+def decide(router: dict, bypass: dict) -> str:
+    """The decision of one run, from two questions in this order.
+
+    1. Is the user served? A path holds the threshold when at least IN_TIME of its repeat turns got the
+       first token in time ("in_time" of "turns").
+    2. Is anyone worse off? The full answer ("e2el_ms") may not get longer than SLOWER times.
+
+    take: only llm-d holds. chat: the same, but the full answer got longer: good for a person who reads
+    along, not for an agent that waits for the end. enough: both hold. cards: neither does. avoid: only
+    the Service holds. The cache hit rate is not here: it explains a result and does not make it good.
+    """
+    held, plain = (path["in_time"] >= IN_TIME * path["turns"] for path in (router, bypass))
+    if held and plain:
+        return "enough"
+    if not held:
+        return "avoid" if plain else "cards"
+    return "chat" if router["e2el_ms"] > SLOWER * bypass["e2el_ms"] else "take"
+
+
+def decision(events: list[dict], dialogs: int, turns: int, slo_ms: float, simulated: bool) -> dict | None:
+    """What the page says after a run; None when a turn is missing (a failure, Stop) or there are no repeat turns.
+
+    Full answers are compared by p95 for several conversations and by the mean for one, as on the page.
+    The simulator's seconds are set, not measured, so it gets no decision.
+    """
+    facts = {}
+    for path in PATHS:
+        done = [e for e in events if e["kind"] == "done" and e["path"] == path and e["turn"] > 1]
+        if not done or len(done) != dialogs * (turns - 1):
+            return None
+        full = [e["e2el_ms"] for e in done]
+        facts[path] = {
+            "turns": len(done),
+            "in_time": sum(e["ttft_ms"] <= slo_ms for e in done),
+            "e2el_ms": round(p95(full) if dialogs > 1 else sum(full) / len(full), 1),
+        }
+    return {"key": "simulator" if simulated else decide(facts["router"], facts["bypass"]), **facts}
+
+
 def play_turn(
     bus: Bus, args: argparse.Namespace, path: str, dialog: llmd_load.Dialog, turn: int, answer: int
 ) -> tuple[float, float]:
@@ -268,17 +321,17 @@ def scale(args: argparse.Namespace, replicas: int, wait: float = 180.0) -> None:
 
 
 def play_one(bus: Bus, args: argparse.Namespace, tag: str, words: int, turns: int, answer: int) -> None:
-    """One conversation per path, the paths in turn, one request at a time."""
+    """One conversation per path, one path to the end, then the other, one request at a time."""
     dialogs = {p: llmd_load.Dialog(f"{tag}-{p}", 0, words, args.question_words) for p in PATHS}
     spent = []
-    for turn in range(1, turns + 1):
-        for path in PATHS:
+    for path in PATHS:
+        for turn in range(1, turns + 1):
+            if turn > 1:
+                bus.emit("pause", seconds=args.pause)
+                bus.stop.wait(args.pause)
             if bus.stop.is_set():
                 return
             spent.append(play_turn(bus, args, path, dialogs[path], turn, answer))
-        if turn < turns:
-            bus.emit("pause", seconds=args.pause)
-            time.sleep(args.pause)
     build, wait = (sum(column) for column in zip(*spent, strict=True))
     print(f"-- generator: {build:.0f} ms building requests, {wait / 1000:.1f} s waiting for full answers", flush=True)
 
@@ -431,6 +484,11 @@ def play(
                     Scene(bus, args, path, tag, words, turns, dialogs, answer).run()
         else:
             play_one(bus, args, tag, words, turns, answer)
+        facts = None if bus.stop.is_set() else decision(
+            bus.events, dialogs, turns, args.slo[-1] * 1000, bool(args.replicas)
+        )  # fmt: skip
+        if facts:
+            bus.emit("decision", **facts)
         bus.emit("end", stopped=bus.stop.is_set())
     except Exception as err:  # shown on the page: a silent stop would look like a hang
         bus.emit("error", text=f"{type(err).__name__}: {err}")
@@ -487,6 +545,7 @@ def page_config(args: argparse.Namespace) -> dict:
         "c1": args.c1,
         "replicas": len(args.cluster["router"][0]),
         "recorded": False,
+        "simulated": bool(args.replicas),
     }
 
 

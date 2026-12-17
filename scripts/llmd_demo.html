@@ -43,8 +43,10 @@
   .slo + .slo { border-left-style: dashed; }
   .detail { font-size: 0.8rem; color: var(--grey); height: 1.1rem; margin-top: 0.15rem; white-space: nowrap; }
   #request { font-size: 0.95rem; }
-  #verdict { border: 0.15rem solid var(--w); color: var(--w); border-radius: 0.5rem; padding: 0.5rem 0.8rem; font-size: 1.05rem; font-weight: bold; text-align: center; }
-  #verdict:empty { display: none; }
+  #verdict { border: 0.15rem solid var(--w); color: var(--w); border-radius: 0.5rem; padding: 0.25rem 0.8rem; font-size: 1.05rem; font-weight: bold; text-align: center; }
+  #verdict:empty, #warn:empty { display: none; }
+  #verdict div:first-child { font-size: 1.3rem; } #verdict .because { font-weight: normal; font-size: 0.95rem; color: var(--text); margin-top: 0.15rem; }
+  #warn { color: #9A6A00; font-size: 0.9rem; font-weight: bold; text-align: center; }
   .memory { display: flex; align-items: center; gap: 0.35rem; font-size: 0.95rem; margin-top: 0.4rem; white-space: nowrap; }
   .cell { position: relative; flex: 1; height: 1.5rem; background: #f3f3f3; border: 0.08rem solid var(--line); border-radius: 0.2rem; overflow: hidden; }
   .cell div { height: 100%; width: 0; background: #7FB0E6; }
@@ -69,6 +71,7 @@
   .ask { border-radius: 0.3rem; background: #f6f6f6; display: flex; flex-direction: column; align-items: center; justify-content: center;
          line-height: 1.15; overflow: hidden; white-space: nowrap; font-size: 1rem; font-weight: bold; min-width: 0; }
   .ask small { font-weight: normal; font-size: 0.68rem; }
+  .ask.pause small { color: var(--grey); font-size: 0.9rem; }
   .ask.wait { outline: 0.1rem dashed #999; outline-offset: -0.1rem; color: var(--grey); }
   .ask.first { background: #ddd; } .ask.hit { background: #BFE5D3; } .ask.queue { background: #F6E2AE; }
   .ask.moved { background: #EDB7A8; } .ask.evicted, .ask.failed { background: #B03A2E; color: #fff; }
@@ -97,14 +100,15 @@
   <section id="bypass" style="--c: var(--b)"></section>
   <section id="router" style="--c: var(--a)"></section>
 </main>
+<div id="warn"></div>
 <div id="verdict"></div>
 <footer><span id="note"></span><span>github.com/vkolupaev/gpu-infra-lab · CC BY-NC-ND 4.0</span></footer>
 <script>
 const L = {
   title: "One conversation, two paths: who waits for the first token",
   title_many: "{m} conversations at once, two paths: whose history do the cards still remember",
-  sub: "{model} · every turn: first through the Service, then the same turn through llm-d · {pause} s between turns",
-  sub_many: "{model} · one path, then the other · random pauses, {think} s on average: shorter than a reader's, so the queues are longer",
+  sub: "{model} · all turns through the Service, then all through llm-d · {pause} s between turns",
+  sub_many: "{model} · the Service first, then llm-d · random pauses, {think} s on average: shorter than a reader's, the queues are longer",
   router_name: "llm-d router", router_note: "sends a turn to the replica that holds the history",
   bypass_name: "Plain Service", bypass_note: "sends a turn to a random replica",
   turn: "Turn {n}", replica: "replica {n}", start: "Start", running: "Stop", stopping: "Stopping…", recorded: "RECORDED", s: "s", ms: "ms",
@@ -117,15 +121,21 @@ const L = {
   state_hit: "HIT", state_miss: "MISS", e2el: "full answer {n}",
   mean_ttft: "TTFT, mean", mean_e2el: "Latency, mean", p95_ttft: "p95@TTFT", p95_e2el: "p95@Latency", chr: "Cache hit rate",
   prefill: "prefill: the model reads the request…", decode: "decode: the model writes the answer…",
-  verdict: "{who}: the first token {x} times sooner ({a} against {b} on average), the full answer {y} times sooner ({c} against {d}) · keeps conversations*: {g} against {h}",
-  verdict_many: "{who}: p95@TTFT {a} against {b}; cache hit rate {e} against {f}; repeat turns over {slo} s: {c} against {d} of {m} · keeps conversations*: {g} against {h}",
-  draw: "No difference in this run: {a} against {b} to the first token",
+  decide_take: "Decision: take llm-d. Without it users wait too long",
+  decide_chat: "Decision: llm-d for chat, not for agents: the answer starts sooner but ends later",
+  decide_enough: "Decision: the plain Service is enough at this load. llm-d adds headroom",
+  decide_cards: "Decision: more cards first. Neither path holds the threshold",
+  decide_avoid: "Decision: do not turn llm-d on, find the cause",
+  decide_simulator: "No decision: a simulator shows where the turns go, its seconds are set",
+  because: "First token within {slo} s: llm-d {a} of {m}, Service {b} of {m} · full answer, {how}: {c} against {d} · conversations on the same cards*: {g} against {h}",
+  mean: "mean", warn_memory: "The histories need the memory of {x} cards, there are {n}: expect evictions on both paths",
+  warn_seconds: "Simulator: the seconds are set for documents of 40K tokens, longer ones take longer on a GPU",
   note: "Both start when the request is sent: TTFT (wide bar) ends at the first token, latency (E2EL, hatched) at the last one; network, router, queue and tokenizing are inside. Violet: TTFT SLO of {slo} s (MLPerf references). Cache hit rate: prompt tokens from the cache / all prompt tokens. *Calculated, without evictions: llm-d at {p}% of the KV cache; the Service at 100%, a copy on every replica it touches in {k} turns.",
   note_many: "Number in a cell: TTFT, seconds from sending the request to the first token; latency (E2EL): to the last one. TTFT SLO: {slo} s (MLPerf references). Cache hit rate: prompt tokens from the cache / all prompt tokens. *Calculated, without evictions: llm-d at {p}% of the KV cache; the Service at 100%, a copy on every replica it touches in {k} turns. Replica memory: calculated from the requests each replica served.",
-  waiting: "waits for its turn", loading: "loading the documents…", asking: "questions…", finished: "done in {n} s",
+  waiting: "waits for its turn", loading: "loading the documents…", asking: "questions…", pausing: "user's pause", finished: "done in {n} s",
   r: "r{n}", first: "first prefill", hit: "from cache", queue: "from cache, but waited over {slo} s for other prefills", copy_note: "spare copy of a conversation", moved_short: "moved r{from} → r{n}", evicted_short: "evicted from r{n}",
   eta: "takes ~{n}", clock: "{now} of ~{n}", took: "took {n}", min: "min", failed: "error, see above",
-  l_moved: "moved: the history is on another replica, full prefill", l_evicted: "evicted: no room in memory, full prefill",
+  l_moved: "moved: the history is on another replica, full prefill", l_evicted: "evicted: no room in memory, all or most of the history is read again",
   kv: "KV cache of the replicas", kept: "now remember {n} of {m} · copies {c}",
   misses: "Full misses: moved / evicted",
 };
@@ -137,7 +147,7 @@ const sec = (ms) => `${(ms / 1000).toFixed(2)} ${L.s}`;
 const SAFE = 0.8;  // the router keeps every conversation up to about this share of the KV cache (measured series, decision 26)
 const DIALOG = ["#9DB7E8", "#E8C87A", "#C3A6E0", "#8FD0DC", "#D9B38C", "#B7C4CE", "#E3A9CF", "#B9CF86", "#7F9FD0", "#CFA24E", "#A98BCB", "#6FB5C2"];
 const HATCH = "repeating-linear-gradient(135deg, #8a8a8a 0 0.15rem, #fff 0.15rem 0.3rem)";
-let cfg = {}, rows = {}, live = null, scale = 1000, many = {}, result = {};
+let cfg = {}, rows = {}, live = null, scale = 1000, many = {}, result = {}, decided = null;
 
 function node(cls, text = "", tag = "div") {
   const el = document.createElement(tag);
@@ -158,7 +168,7 @@ function build() {
   document.querySelector("main").classList.toggle("several", multi);
   document.querySelector("main").classList.toggle("dense", multi && (cfg.dialogs > 8 || cfg.replicas > 4));
   document.querySelector("main").classList.toggle("tight", multi && cfg.replicas > 4);
-  $("verdict").textContent = ""; $("answers").disabled = oneLength();
+  $("verdict").replaceChildren(); $("answers").disabled = oneLength(); warn();
   rows = { router: [], bypass: [] }; live = null; scale = Math.max(...cfg.slo_ms) * 1.05;
   for (const path of cfg.paths) (multi ? buildMany : buildOne)(path);
 }
@@ -210,18 +220,23 @@ function again(prompt, cached, before) {
   return n > 0.01 * prompt ? n : 0;
 }
 
-// One sentence at the end of a complete run; either path can win, and a run can end in a draw.
+// The decision of a complete run comes from the server (decide() in llmd_demo.py); the page only words it.
+const TONE = { take: "var(--a)", chat: "#9A6A00", enough: "var(--grey)", cards: "#B03A2E", avoid: "#B03A2E", simulator: "var(--grey)" };
 function verdict() {
   const { router: a, bypass: b } = result, box = $("verdict");
-  if (!a || !b) return;
-  const ratio = b.ttft / a.ttft, path = ratio > 1 ? "router" : "bypass", [w, l] = ratio > 1 ? [a, b] : [b, a], times = (v) => v.toFixed(v < 10 ? 1 : 0);
-  if (Math.max(ratio, 1 / ratio) < 1.2) {
-    box.style.setProperty("--w", "var(--grey)"); box.textContent = fmt(L.draw, { a: sec(a.ttft), b: sec(b.ttft) }); return;
-  }
-  box.style.setProperty("--w", path === "router" ? "var(--a)" : "var(--b)");
-  box.textContent = cfg.dialogs > 1
-    ? fmt(L.verdict_many, { who: L[path + "_name"], a: sec(w.ttft), b: sec(l.ttft), e: percent(w.rate), f: percent(l.rate), slo: cfg.slo_ms.at(-1) / 1000, c: w.late, d: l.late, m: l.all, g: w.keeps, h: l.keeps })
-    : fmt(L.verdict, { who: L[path + "_name"], x: times(l.ttft / w.ttft), y: times(l.e2el / w.e2el), a: sec(w.ttft), b: sec(l.ttft), c: sec(w.e2el), d: sec(l.e2el), g: w.keeps, h: l.keeps });
+  if (!a || !b || !decided) return;  // logs from before 2026-12-17 carry no decision
+  box.style.setProperty("--w", TONE[decided.key]);
+  box.replaceChildren(node("", L["decide_" + decided.key]), node("because", fmt(L.because, {
+    slo: cfg.slo_ms.at(-1) / 1000, a: decided.router.in_time, b: decided.bypass.in_time, m: decided.router.turns,
+    how: cfg.dialogs > 1 ? "p95" : L.mean, c: sec(decided.router.e2el_ms), d: sec(decided.bypass.e2el_ms), g: a.keeps, h: b.keeps })));
+}
+
+// Before the start: what a run cannot show well.
+function warn() {
+  const size = cfg.start_words + cfg.turns * (cfg.question_words + cfg.answer_tokens), need = (cfg.dialogs * size) / cfg.c1, said = [];
+  if (need > SAFE * cfg.replicas) said.push(fmt(L.warn_memory, { x: need.toFixed(1), n: cfg.replicas }));
+  if (cfg.simulated && cfg.start_words > 40000) said.push(L.warn_seconds);
+  $("warn").textContent = said.join(" · ");
 }
 
 // --- One conversation ---
@@ -378,10 +393,12 @@ function showMemory(path, replicas) {
 function onMany(e) {
   const p = many[e.path];
   if (e.kind === "path_start") { subtitle(); p.status.textContent = L.loading; return; }
-  if (e.kind === "questions") { p.status.textContent = L.asking; return; }
-  if (e.kind === "path_end") { p.status.textContent = fmt(L.finished, { n: Math.round(e.seconds) }); return; }
+  // A pause is the user's own time, not a wait: say so in the empty cell of the next question.
+  const pause = (d, turn) => { const n = p.asks.get(`${d}.${turn}`); if (n && n.t0 === undefined) { n.el.classList.add("pause"); n.el.children[1].textContent = L.pausing; } };
+  if (e.kind === "questions") { p.status.textContent = L.asking; for (let d = 1; d <= cfg.dialogs; d++) pause(d, 2); return; }
+  if (e.kind === "path_end") { $(e.path).querySelectorAll(".ask.pause").forEach((el) => { el.classList.remove("pause"); el.children[1].textContent = ""; }); p.status.textContent = fmt(L.finished, { n: Math.round(e.seconds) }); return; }
   const c = p.asks.get(`${e.dialog}.${e.turn}`), [big, small] = c.el.children;
-  if (e.kind === "sent") { c.t0 = performance.now(); c.el.classList.add("wait"); }
+  if (e.kind === "sent") { c.t0 = performance.now(); c.el.classList.remove("pause"); c.el.classList.add("wait"); small.textContent = ""; }
   if (e.kind === "first") { c.t0 = null; big.textContent = short(e.ttft_ms); }
   if (e.kind === "failed") { c.t0 = null; c.el.className = "ask failed"; big.textContent = "×"; $("error").textContent = e.text; }
   if (e.kind !== "done") return;
@@ -389,6 +406,7 @@ function onMany(e) {
   c.again = e.turn > 1 ? again(e.prompt_tokens, e.cached_tokens ?? 0, p.asks.get(`${e.dialog}.${e.turn - 1}`)?.tokens) : 0;
   const state = e.turn === 1 ? "first" : e.why ?? (e.ttft_ms > cfg.slo_ms[0] ? "queue" : "hit");
   c.el.className = `ask ${state}`;
+  if (e.turn > 1) pause(e.dialog, e.turn + 1);  // after turn 1 everyone waits for the last document
   big.textContent = short(e.ttft_ms);
   const from = p.asks.get(`${e.dialog}.${e.turn - 1}`)?.replica ?? "?";
   small.textContent = e.why && cfg.turns <= 7 ? fmt(L[e.why + "_short"], { n: e.replica, from }) : e.replica ? fmt(L.r, { n: e.replica }) : "?";
@@ -413,7 +431,7 @@ function estimate() {
   const sim = cfg.replica_choices.length > 0, n = cfg.start_words / 1000;  // only the simulator offers fleet sizes
   const prefill = sim ? 0.104 * n : 0.0464 * n + 0.0015 * n * n;  // s; L40S: 4.3 s at 40K, 8.1 at 60K, 16.3 at 90K (measured)
   const hit = sim ? 0.12 : 0.2, answer = cfg.answer_tokens * (sim ? 0.01 : 0.02), K = cfg.turns, N = cfg.replicas, M = cfg.dialogs;
-  if (M === 1) return (1 + touched(N, K)) * prefill + 2 * K * (hit + answer + 0.1) + (K - 1) * (cfg.pause_s ?? 1);
+  if (M === 1) return (1 + touched(N, K)) * prefill + 2 * K * (hit + answer + 0.1) + 2 * (K - 1) * (cfg.pause_s ?? 1);
   const fits = Math.max(1, Math.floor(cfg.c1 / cfg.start_words)), runs = 60;
   let total = 0;
   for (let i = 0; i < 2 * runs; i++) {
@@ -452,8 +470,9 @@ function on(e) {
   if (began !== null && e.t !== undefined) began = performance.now() - e.t * 1000;
   if (e.kind === "scaling") { $("sub").textContent = L.scaling; return; }
   if (e.kind === "pause") return;
-  if (e.kind === "reset") { many = {}; result = {}; build(); return; }
-  if (e.kind === "start") { cfg = { ...cfg, ...e }; many = {}; result = {}; build(); showEta(); began = performance.now(); lock(true); $("start").textContent = L.running; return; }
+  if (e.kind === "decision") { decided = e; return; }
+  if (e.kind === "reset") { many = {}; result = {}; decided = null; build(); return; }
+  if (e.kind === "start") { cfg = { ...cfg, ...e }; many = {}; result = {}; decided = null; build(); showEta(); began = performance.now(); lock(true); $("start").textContent = L.running; return; }
   if (e.kind === "end" || e.kind === "error") {
     if (live && e.kind === "error") { live.r.el.querySelector(".detail").replaceChildren(node("why", L.failed, "span")); live.r.el.querySelector(".ttft").textContent = ""; }
     if (began !== null) $("eta").textContent = fmt(L.took, { n: clock((performance.now() - began) / 1000) });
@@ -474,7 +493,7 @@ fetch("/config").then((r) => r.json()).then((c) => {
   $("start").textContent = L.start;
   $("dialogs").onchange = $("turns").onchange = $("answers").onchange = $("words").onchange = $("replicas").onchange = () => {
     cfg.dialogs = Number($("dialogs").value); cfg.answer_tokens = oneLength() ? cfg.answer_choices[0] : Number($("answers").value);
-    cfg.turns = Number($("turns").value); cfg.start_words = Number($("words").value); cfg.replicas = Number($("replicas").value); many = {}; result = {}; build(); showEta();
+    cfg.turns = Number($("turns").value); cfg.start_words = Number($("words").value); cfg.replicas = Number($("replicas").value); many = {}; result = {}; decided = null; build(); showEta();
   };
   $("start").onclick = () => {
     if ($("start").dataset.run) { $("start").textContent = L.stopping; $("start").disabled = true; fetch("/stop", { method: "POST" }); return; }

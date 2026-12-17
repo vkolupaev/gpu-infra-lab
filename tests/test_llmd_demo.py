@@ -106,6 +106,50 @@ def test_memory_evicts_the_least_recently_used_conversation():
     assert m.serve(2, 2, 50) == (0, False)  # a copy on the other replica
 
 
+def path_facts(in_time: int, e2el_ms: float, turns: int = 40) -> dict:
+    return {"turns": turns, "in_time": in_time, "e2el_ms": e2el_ms}
+
+
+@pytest.mark.parametrize(
+    ("router", "bypass", "key"),
+    [
+        (path_facts(40, 4100), path_facts(22, 26500), "take"),
+        (path_facts(38, 4100), path_facts(37, 26500), "take"),  # 95% of 40 turns is 38
+        (path_facts(40, 8800), path_facts(22, 8000), "take"),  # 10% longer is still allowed
+        (path_facts(40, 8900), path_facts(22, 8000), "chat"),
+        (path_facts(40, 4100), path_facts(38, 5000), "enough"),
+        (path_facts(37, 4100), path_facts(40, 4000), "avoid"),
+        (path_facts(37, 100), path_facts(0, 90000), "cards"),
+        # 2026-12-16, 10 conversations of 90K: llm-d 1.8 times sooner to the first token, yet nobody is served.
+        (path_facts(3, 60000, 90), path_facts(7, 100000, 90), "cards"),
+    ],
+)
+def test_decision_follows_the_rule(router, bypass, key):
+    assert llmd_demo.decide(router, bypass) == key
+
+
+def finished(path: str, dialog: int, turn: int, ttft: float, e2el: float) -> dict:
+    return {"kind": "done", "path": path, "dialog": dialog, "turn": turn, "ttft_ms": ttft, "e2el_ms": e2el}
+
+
+def test_decision_counts_repeat_turns_only():
+    events = [finished(p, 1, 1, 30800, 33000) for p in llmd_demo.PATHS]  # turn 1: the same on both paths
+    events += [finished("router", 1, t, 500, 3500) for t in (2, 3)]
+    events += [finished("bypass", 1, 2, 500, 3500), finished("bypass", 1, 3, 30800, 33800)]
+    said = llmd_demo.decision(events, dialogs=1, turns=3, slo_ms=6000, simulated=False)
+    assert said["key"] == "take"
+    assert said["router"] == {"turns": 2, "in_time": 2, "e2el_ms": 3500}
+    assert said["bypass"] == {"turns": 2, "in_time": 1, "e2el_ms": 18650}
+    assert llmd_demo.decision(events, 1, 3, 6000, simulated=True)["key"] == "simulator"
+    assert llmd_demo.decision(events[:-1], 1, 3, 6000, simulated=False) is None  # a turn is missing
+
+
+def test_p95_is_linear():
+    assert llmd_demo.p95([5.0]) == 5.0
+    assert llmd_demo.p95([float(n) for n in range(1, 22)]) == pytest.approx(20.0)
+    assert llmd_demo.p95([0.0, 10.0]) == pytest.approx(9.5)
+
+
 class FakeReplica(BaseHTTPRequestHandler):
     """One model server: remembers the last `keep` conversations, one request at a time."""
 
@@ -192,7 +236,27 @@ def test_several_conversations_end_to_end(tmp_path):
     assert {e["replica"] for e in done} == {1}
     assert {e["why"] for e in done if e["turn"] > 1} <= {None, "evicted"}
     assert any(e["why"] == "evicted" for e in done)
-    assert bus.events[-1]["kind"] == "end"
+    assert [e["kind"] for e in bus.events[-2:]] == ["decision", "end"]
+    assert bus.events[-2]["key"] == "enough"
+
+
+def test_one_conversation_runs_the_paths_one_after_the_other():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FakeReplica)
+    server.counters = dict.fromkeys(llmd_load.COUNTERS, 0)
+    server.cache, server.one_at_a_time = {}, threading.Lock()
+    server.RequestHandlerClass = type("OneHistory", (FakeReplica,), {"keep": 1})  # as 128K on an L40S
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    pods = {"pod-0": f"127.0.0.1:{server.server_port}"}
+    args = Namespace(
+        cluster={path: (pods, pods["pod-0"]) for path in llmd_demo.PATHS}, question_words=5, pause=0, timeout=5
+    )
+    bus = llmd_demo.Bus()
+    bus.begin(None)
+    llmd_demo.play_one(bus, args, "t", 300, 3, 2)
+    server.shutdown()
+    done = [e for e in bus.events if e["kind"] == "done"]
+    assert [(e["path"], e["turn"]) for e in done] == [(p, t) for p in llmd_demo.PATHS for t in (1, 2, 3)]
+    assert all(e["cached_tokens"] > 0.9 * e["prompt_tokens"] for e in done if e["turn"] > 1)  # nobody evicts the other
 
 
 def test_router_line_names_the_replica_by_number():
