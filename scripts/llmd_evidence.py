@@ -40,7 +40,9 @@ def router_line(raw: str, pods: dict[str, str]) -> str | None:
     """An access log entry as one line, None for anything else in the log."""
     try:
         entry = json.loads(raw[raw.index("{") :])
-        start = datetime.fromisoformat(entry["start_time"]).astimezone()
+        # Envoy writes UTC with a trailing "Z"; fromisoformat() reads it only from Python 3.11, and the
+        # GPU VM (Ubuntu 22.04) has 3.10: every line became None and the pane stayed empty (2026-12-18).
+        start = datetime.fromisoformat(entry["start_time"].replace("Z", "+00:00")).astimezone()
         upstream, status, ms = entry["upstream"], entry["status"], entry["duration_ms"]
     except (ValueError, KeyError, TypeError):
         return None
