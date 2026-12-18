@@ -73,6 +73,7 @@
   .ask small { font-weight: normal; font-size: 0.68rem; }
   .ask.pause small { color: var(--grey); font-size: 0.9rem; }
   .ask.wait { outline: 0.1rem dashed #999; outline-offset: -0.1rem; color: var(--grey); }
+  .ask.decoding { background: linear-gradient(90deg, #9fb3c8 var(--p), transparent var(--p)) bottom / 100% 0.25rem no-repeat, #f6f6f6; }
   .ask.first { background: #ddd; } .ask.hit { background: #BFE5D3; } .ask.queue { background: #F6E2AE; }
   .ask.moved { background: #EDB7A8; } .ask.evicted, .ask.failed { background: #B03A2E; color: #fff; }
   .legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.75rem; color: var(--grey); margin: 0.4rem 0 0.2rem; }
@@ -132,11 +133,11 @@ const L = {
   warn_seconds: "Simulator: the seconds are set for documents of 40K tokens, longer ones take longer on a GPU",
   note: "Both start when the request is sent: TTFT (wide bar) ends at the first token, latency (E2EL, hatched) at the last one; network, router, queue and tokenizing are inside. Violet: TTFT SLO of {slo} s (MLPerf references). Cache hit rate: prompt tokens from the cache / all prompt tokens. *Calculated, without evictions: llm-d at {p}% of the KV cache; the Service at 100%, a copy on every replica it touches in {k} turns.",
   note_many: "Number in a cell: TTFT, seconds from sending the request to the first token; latency (E2EL): to the last one. TTFT SLO: {slo} s (MLPerf references). Cache hit rate: prompt tokens from the cache / all prompt tokens. *Calculated, without evictions: llm-d at {p}% of the KV cache; the Service at 100%, a copy on every replica it touches in {k} turns. Replica memory: calculated from the requests each replica served.",
-  waiting: "waits for its turn", loading: "loading the documents…", asking: "questions…", pausing: "user's pause", finished: "done in {n} s",
+  waiting: "waits for its turn", loading: "loading the documents…", asking: "questions…", pausing: "user's pause", decoding: "decode {n}/{m}", finished: "done in {n} s",
   r: "r{n}", first: "first prefill", hit: "from cache", queue: "from cache, but waited over {slo} s for other prefills", copy_note: "spare copy of a conversation", moved_short: "moved r{from} → r{n}", evicted_short: "evicted from r{n}",
   eta: "takes ~{n}", clock: "{now} of ~{n}", took: "took {n}", min: "min", failed: "error, see above",
   l_moved: "moved: the history is on another replica, full prefill", l_evicted: "evicted: no room in memory, all or most of the history is read again",
-  kv: "KV cache of the replicas", kept: "now remember {n} of {m} · copies {c}",
+  kv: "KV cache of the replicas", kept: "the fleet remembers {n} of {m} · spare copies {c}",
   misses: "Full misses: moved / evicted",
 };
 const $ = (id) => document.getElementById(id);
@@ -308,6 +309,12 @@ function onOne(e) {
   const list = rows[e.path], r = list[e.turn - 1], detail = r.el.querySelector(".detail");
   if (e.kind === "sent") { subtitle(); live = { r, t0: performance.now() }; detail.textContent = L.prefill; }
   if (e.kind === "first") { r.first = true; setMs(r, e.ttft_ms); detail.textContent = L.decode; }
+  // The replica from its counters, at the start of prefill; the end of the answer confirms it.
+  if (e.kind === "placed") {
+    r.el.querySelector(".chip").textContent = fmt(L.replica, { n: e.replica });
+    r.el.querySelector(".state").textContent = e.turn === 1 || !e.hit ? L.state_miss : L.state_hit;
+  }
+  if (e.kind === "tokens") detail.textContent = fmt(L.decoding, { n: e.n, m: e.m });
   if (e.kind === "done") {
     live = null; setMs(r, e.ttft_ms); setE2el(r, e.e2el_ms); r.final = true; r.replica = e.replica; r.tokens = e.prompt_tokens;
     const share = e.prompt_tokens ? e.cached_tokens / e.prompt_tokens : 0, k = (n) => (n / 1000).toFixed(1) + "K";
@@ -400,8 +407,11 @@ function onMany(e) {
   const c = p.asks.get(`${e.dialog}.${e.turn}`), [big, small] = c.el.children;
   if (e.kind === "sent") { c.t0 = performance.now(); c.el.classList.remove("pause"); c.el.classList.add("wait"); small.textContent = ""; }
   if (e.kind === "first") { c.t0 = null; big.textContent = short(e.ttft_ms); }
+  // Decode: the first token is in, the answer is being written; the replica is known at its end.
+  if (e.kind === "tokens") { c.el.classList.add("decoding"); c.el.style.setProperty("--p", `${Math.round((100 * e.n) / e.m)}%`); small.textContent = fmt(L.decoding, { n: e.n, m: e.m }); }
   if (e.kind === "failed") { c.t0 = null; c.el.className = "ask failed"; big.textContent = "×"; $("error").textContent = e.text; }
   if (e.kind !== "done") return;
+  c.el.style.removeProperty("--p");
   Object.assign(c, { t0: null, ms: e.ttft_ms, e2el: e.e2el_ms, why: e.why, tokens: e.prompt_tokens, lost: e.prompt_tokens - (e.cached_tokens ?? 0), turn: e.turn, replica: e.replica });
   c.again = e.turn > 1 ? again(e.prompt_tokens, e.cached_tokens ?? 0, p.asks.get(`${e.dialog}.${e.turn - 1}`)?.tokens) : 0;
   const state = e.turn === 1 ? "first" : e.why ?? (e.ttft_ms > cfg.slo_ms[0] ? "queue" : "hit");

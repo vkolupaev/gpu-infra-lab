@@ -257,6 +257,21 @@ def test_one_conversation_runs_the_paths_one_after_the_other():
     done = [e for e in bus.events if e["kind"] == "done"]
     assert [(e["path"], e["turn"]) for e in done] == [(p, t) for p in llmd_demo.PATHS for t in (1, 2, 3)]
     assert all(e["cached_tokens"] > 0.9 * e["prompt_tokens"] for e in done if e["turn"] > 1)  # nobody evicts the other
+    # The replica is named while the request is still in flight, before its end, and the end agrees.
+    for path in llmd_demo.PATHS:
+        for turn in (1, 2, 3):
+            kinds = [e["kind"] for e in bus.events if e.get("path") == path and e.get("turn") == turn]
+            assert kinds.index("placed") < kinds.index("done")
+    placed = [e for e in bus.events if e["kind"] == "placed"]
+    assert [(e["replica"], e["hit"]) for e in placed] == [(1, False), (1, True), (1, True)] * 2
+
+
+def test_progress_reports_tokens_at_most_every_interval():
+    sent, now = [], iter([0.0, 0.1, 0.2, 0.5, 0.6, 1.0])
+    progress = llmd_demo.Progress(lambda n, m: sent.append((n, m)), 150, every=0.4, clock=lambda: next(now))
+    for _ in range(6):
+        progress("x")
+    assert sent == [(1, 150), (4, 150), (6, 150)]
 
 
 def test_router_line_names_the_replica_by_number():

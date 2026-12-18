@@ -106,6 +106,46 @@ def settled(pods: dict[str, str], before: dict, wait: float = 2.0) -> dict:
         time.sleep(0.1)
 
 
+class Progress:
+    """Answer tokens as they stream in, sent to the page at most every `every` seconds.
+
+    A chunk of the stream carries one token in vLLM and in the simulator, so the count of chunks is the
+    count of tokens written so far. The page shows it in the grey cell between the first token and the
+    end of the answer: decode is running, the replica and the cache are not known yet (2026-12-18).
+    """
+
+    def __init__(self, emit, total: int, every: float = 0.4, clock=time.perf_counter) -> None:
+        self.emit, self.total, self.every, self.clock = emit, total, every, clock
+        self.n, self.last = 0, None
+
+    def __call__(self, _text: str) -> None:
+        self.n += 1
+        now = self.clock()
+        if self.last is None or now - self.last >= self.every:
+            self.last = now
+            self.emit(self.n, self.total)
+
+
+def watch_one(pods: dict[str, str], before: dict, over: threading.Event, found, every: float = 0.1) -> None:
+    """Name the replica of the one request in flight as soon as its counters move.
+
+    A replica adds the prompt tokens to its counters when it takes the request, at the start of
+    prefill, so with one request at a time the first step names the replica while it still reads
+    the prompt: the page shows it during a 30 s prefill at 128K, when its card draws power. The end
+    of the answer confirms it (served_by, the exact tokens); found(pod, hits, queries) is called once.
+    """
+    while not over.wait(every):
+        try:
+            now = llmd_load.snapshot(pods)
+        except (OSError, http.client.HTTPException):
+            continue
+        delta = {pod: now[pod]["queries"] - before[pod]["queries"] for pod in before if pod in now}
+        pod = max(delta, key=delta.get, default=None)
+        if pod is not None and delta[pod] > 0:
+            found(pod, int(now[pod]["hits"] - before[pod]["hits"]), int(delta[pod]))
+            return
+
+
 class Placement:
     """Which replica took each request when several run at once, from the cache counters alone.
 
@@ -273,16 +313,32 @@ def play_turn(
     messages = dialog.request(turn)
     size, build = len(json.dumps(messages)), (time.perf_counter() - t0) * 1000
     bus.emit("sent", path=path, turn=turn, bytes=size, build_ms=round(build, 1))
-    result = llmd_load.chat(
-        target,
-        messages,
-        answer,
-        args.timeout,
-        on_first=lambda s: bus.emit("first", path=path, turn=turn, ttft_ms=round(s * 1000, 1)),
-    )
+    early: dict = {}
+
+    def found(pod: str, hits: int, queries: int) -> None:
+        early["pod"] = pod
+        bus.emit("placed", path=path, turn=turn, replica=sorted(pods).index(pod) + 1, hit=hits >= 0.5 * queries)
+
+    over = threading.Event()
+    watcher = threading.Thread(target=watch_one, args=(pods, before, over, found), daemon=True)
+    watcher.start()
+    try:
+        result = llmd_load.chat(
+            target,
+            messages,
+            answer,
+            args.timeout,
+            on_first=lambda s: bus.emit("first", path=path, turn=turn, ttft_ms=round(s * 1000, 1)),
+            on_text=Progress(lambda n, m: bus.emit("tokens", path=path, turn=turn, n=n, m=m), answer),
+        )
+    finally:
+        over.set()
+        watcher.join()
     dialog.answer(result.pop("text"))
     result.pop("pod", None)
     pod, hits = served_by(before, settled(pods, before))
+    if early and early["pod"] != pod:
+        print(f"-- early replica {early['pod']} != final {pod}: path {path}, turn {turn}", flush=True)
     if result["cached_tokens"] is None:
         result["cached_tokens"] = hits
     replica = sorted(pods).index(pod) + 1 if pod else None
@@ -401,6 +457,7 @@ class Scene:
                 self.answer_tokens,
                 self.args.timeout,
                 on_first=lambda s: self.bus.emit("first", **about, ttft_ms=round(s * 1000, 1)),
+                on_text=Progress(lambda n, m: self.bus.emit("tokens", **about, n=n, m=m), self.answer_tokens),
             )
         except (OSError, RuntimeError, ValueError) as err:
             self.bus.emit("failed", **about, text=f"{type(err).__name__}: {err}")
